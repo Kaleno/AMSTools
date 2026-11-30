@@ -2,7 +2,8 @@
 
 import { useActionState, useState } from "react";
 import { PasswordField } from "@/components/password-field";
-import { ErrorText, Field, inputClass, SubmitButton } from "@/components/ui";
+import { FormShell } from "@/components/form-shell";
+import { Field, inputClass } from "@/components/ui";
 import { changePersonalPassword, type ActionState } from "./password-actions";
 
 const initial: ActionState = { error: null };
@@ -14,10 +15,9 @@ export function AccountForm() {
   const confirmTouched = password.length > 0 || confirmPassword.length > 0;
 
   return (
-    <form action={formAction} className="panel max-w-xl space-y-4 p-4 pb-24 lg:p-6 lg:pb-6">
+    <FormShell action={formAction} error={state?.error} submitLabel="Simpan password">
       <h2 className="font-semibold text-slate-900">Ganti password</h2>
       <p className="text-sm text-slate-500">Menyimpan password baru mengakhiri sesi di perangkat lain.</p>
-      <ErrorText message={state?.error} />
       <Field label="Password saat ini">
         <input
           name="currentPassword"
@@ -46,14 +46,6 @@ export function AccountForm() {
           {password === confirmPassword ? "Konfirmasi sama." : "Konfirmasi belum sama."}
         </p>
       ) : null}
-      <div className="above-tabbar fixed inset-x-0 z-30 border-t border-slate-200 bg-white px-4 py-3 lg:hidden">
-        <div className="[&_button]:w-full">
-          <SubmitButton>Simpan password</SubmitButton>
-        </div>
-      </div>
-      <div className="hidden lg:block">
-        <SubmitButton>Simpan password</SubmitButton>
-      </div>
-    </form>
+    </FormShell>
   );
 }

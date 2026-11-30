@@ -68,7 +68,7 @@ export function RecordPaymentButton({
 
   const digits = amount.replace(/\D/g, "");
   const parsed = digits ? Number(digits) : 0;
-  const shown = parsed ? `Rp ${new Intl.NumberFormat("id-ID").format(parsed)}` : "";
+  const shown = parsed ? formatRupiah(parsed) : "";
   const baseClass = emphasis === "secondary" ? secondaryButtonClass : successButtonClass;
   const triggerClassName = menuItem
     ? actionMenuItemClass

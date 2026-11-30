@@ -3,7 +3,8 @@
 import { useActionState } from "react";
 import type { ActionState } from "./actions";
 import { PasswordField } from "@/components/password-field";
-import { ErrorText, Field, inputClass, SecondaryLink, SubmitButton } from "@/components/ui";
+import { FormShell } from "@/components/form-shell";
+import { Field, inputClass } from "@/components/ui";
 
 const initial: ActionState = { error: null };
 
@@ -29,8 +30,7 @@ export function CompanyForm({
   const [state, formAction] = useActionState(action, initial);
 
   return (
-    <form action={formAction} className="panel max-w-2xl space-y-4 p-4 pb-24 lg:p-6 lg:pb-6">
-      <ErrorText message={state?.error} />
+    <FormShell action={formAction} error={state?.error} submitLabel={submitLabel} cancelHref="/companies" wide>
       <div className="grid gap-4 sm:grid-cols-2">
         <Field label="Nama PT">
           <input name="namaPt" required defaultValue={values?.namaPt} className={inputClass} />
@@ -77,15 +77,6 @@ export function CompanyForm({
           />
         </div>
       </div>
-      <div className="above-tabbar fixed inset-x-0 z-30 border-t border-slate-200 bg-white px-4 py-3 lg:hidden">
-        <div className="[&_button]:w-full">
-          <SubmitButton>{submitLabel}</SubmitButton>
-        </div>
-      </div>
-      <div className="hidden gap-2 lg:flex">
-        <SubmitButton>{submitLabel}</SubmitButton>
-        <SecondaryLink href="/companies">Batal</SecondaryLink>
-      </div>
-    </form>
+    </FormShell>
   );
 }

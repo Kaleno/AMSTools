@@ -127,12 +127,12 @@ export default async function PurchaseHistoryPage({
             <p className="mb-3 text-sm text-slate-500">
               {summaries.length} customer · <span className="font-semibold tabular-nums text-slate-900">{formatRupiah(total)}</span>
             </p>
-            <div className="panel divide-y divide-slate-100 overflow-hidden md:hidden">
+            <div className="space-y-2 md:hidden">
               {summaryRows.map((row) => (
                 <Link
                   key={row.customerId}
                   href={`/reports/history?customerId=${row.customerId}&from=${from}&to=${to}`}
-                  className="flex items-center justify-between gap-3 px-4 py-3"
+                  className="panel flex min-w-0 items-center justify-between gap-3 p-4"
                 >
                   <div className="min-w-0">
                     <p className="truncate text-sm font-semibold text-slate-900">{row.namaPt}</p>
@@ -200,12 +200,14 @@ export default async function PurchaseHistoryPage({
                     </div>
                     <div className="space-y-2 md:hidden">
                       {invoice.items.map((item) => (
-                        <div key={item.id} className="border-t border-slate-100 pt-2 text-sm">
-                          <p className="font-medium text-slate-900">{item.namaProduk}</p>
+                        <div key={item.id} className="rounded-lg border border-slate-200 px-3 py-2 text-sm">
+                          <div className="flex items-start justify-between gap-3">
+                            <p className="min-w-0 font-medium text-slate-900">{item.namaProduk}</p>
+                            <p className="shrink-0 font-semibold tabular-nums">{formatRupiah(item.subtotal)}</p>
+                          </div>
                           <p className="text-xs text-slate-500">
                             {item.qty} {item.satuan} · {formatRupiah(item.hargaSatuan)}
                           </p>
-                          <p className="text-right text-sm font-semibold tabular-nums">{formatRupiah(item.subtotal)}</p>
                         </div>
                       ))}
                     </div>

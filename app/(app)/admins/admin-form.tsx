@@ -4,7 +4,8 @@ import { useActionState } from "react";
 import type { User } from "@prisma/client";
 import type { ActionState } from "./actions";
 import { PasswordField } from "@/components/password-field";
-import { ErrorText, Field, inputClass, SecondaryLink, SubmitButton } from "@/components/ui";
+import { FormShell } from "@/components/form-shell";
+import { Field, inputClass } from "@/components/ui";
 
 const initial: ActionState = { error: null };
 
@@ -28,8 +29,7 @@ export function AdminForm({
   const [state, formAction] = useActionState(action, initial);
 
   return (
-    <form action={formAction} className="panel max-w-xl space-y-4 p-4 pb-24 lg:p-6 lg:pb-6">
-      <ErrorText message={state?.error} />
+    <FormShell action={formAction} error={state?.error} submitLabel={submitLabel} cancelHref="/admins">
       <Field label="Nama">
         <input name="name" required defaultValue={admin?.name} className={inputClass} />
       </Field>
@@ -56,15 +56,6 @@ export function AdminForm({
           </label>
         ))}
       </fieldset>
-      <div className="above-tabbar fixed inset-x-0 z-30 border-t border-slate-200 bg-white px-4 py-3 lg:hidden">
-        <div className="[&_button]:w-full">
-          <SubmitButton>{submitLabel}</SubmitButton>
-        </div>
-      </div>
-      <div className="hidden gap-2 lg:flex">
-        <SubmitButton>{submitLabel}</SubmitButton>
-        <SecondaryLink href="/admins">Batal</SecondaryLink>
-      </div>
-    </form>
+    </FormShell>
   );
 }
