@@ -2,6 +2,7 @@
 
 import { FormEvent, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
+import { PasswordInput } from "@/components/password-input";
 import { inputClass, primaryButtonClass } from "@/components/ui";
 import { safeInternalPath } from "@/lib/safe-redirect";
 
@@ -63,14 +64,12 @@ export function LoginForm() {
         <label htmlFor="password" className="mb-1 block text-sm font-medium text-slate-700">
           Password
         </label>
-        <input
+        <PasswordInput
           id="password"
-          type="password"
           autoComplete="current-password"
           required
           value={password}
           onChange={(e) => setPassword(e.target.value)}
-          className={inputClass}
         />
       </div>
       {reason === "password" && !error ? (

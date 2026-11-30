@@ -2,7 +2,8 @@
 
 import { useActionState, useState } from "react";
 import { PasswordField } from "@/components/password-field";
-import { ErrorText, Field, inputClass, SubmitButton } from "@/components/ui";
+import { PasswordInput } from "@/components/password-input";
+import { ErrorText, Field, SubmitButton } from "@/components/ui";
 import { changeOwnPassword, type ActionState } from "./actions";
 
 const initial: ActionState = { error: null };
@@ -18,15 +19,12 @@ export function ChangePasswordForm() {
       <ErrorText message={state?.error} />
       <PasswordField name="password" label="Password baru" required onValueChange={setPassword} />
       <Field label="Ulangi password baru">
-        <input
+        <PasswordInput
           name="confirmPassword"
-          type="password"
           required
           autoComplete="new-password"
-          spellCheck={false}
           value={confirmPassword}
           onChange={(event) => setConfirmPassword(event.target.value)}
-          className={inputClass}
         />
       </Field>
       {confirmTouched ? (

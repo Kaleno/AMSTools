@@ -3,6 +3,7 @@
 import { useActionState, useEffect, useState } from "react";
 import type { Tenant } from "@prisma/client";
 import { PasswordField } from "@/components/password-field";
+import { PasswordInput } from "@/components/password-input";
 import { updateSettings, type ActionState } from "./actions";
 import { ErrorText, Field, inputClass, SubmitButton, Toast } from "@/components/ui";
 
@@ -128,24 +129,15 @@ export function SettingsForm({ tenant }: { tenant: Tenant }) {
           Menyimpan password baru mengakhiri sesi di perangkat lain.
         </p>
         <Field label="Password saat ini">
-          <input
-            name="currentPassword"
-            type="password"
-            autoComplete="current-password"
-            spellCheck={false}
-            className={inputClass}
-          />
+          <PasswordInput name="currentPassword" autoComplete="current-password" />
         </Field>
         <PasswordField name="newPassword" label="Password baru" onValueChange={setPassword} />
         <Field label="Ulangi password baru">
-          <input
+          <PasswordInput
             name="confirmPassword"
-            type="password"
             autoComplete="new-password"
-            spellCheck={false}
             value={confirmPassword}
             onChange={(event) => setConfirmPassword(event.target.value)}
-            className={inputClass}
           />
         </Field>
         {confirmTouched ? (

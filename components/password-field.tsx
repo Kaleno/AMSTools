@@ -2,7 +2,8 @@
 
 import { useState } from "react";
 import { Check } from "lucide-react";
-import { Field, inputClass } from "@/components/ui";
+import { Field } from "@/components/ui";
+import { PasswordInput } from "@/components/password-input";
 import { PASSWORD_RULES } from "@/lib/password-policy";
 
 export function PasswordField({
@@ -25,18 +26,15 @@ export function PasswordField({
   return (
     <div>
       <Field label={label}>
-        <input
+        <PasswordInput
           name={name}
-          type="password"
           required={required}
           autoComplete={autoComplete}
-          spellCheck={false}
           value={value}
           onChange={(event) => {
             setValue(event.target.value);
             onValueChange?.(event.target.value);
           }}
-          className={inputClass}
         />
       </Field>
       {hint ? <p className="mt-1 text-xs text-slate-500">{hint}</p> : null}
