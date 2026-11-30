@@ -15,7 +15,7 @@ export default async function EditProductPage({ params }: { params: Promise<{ id
 
   return (
     <div>
-      <PageHeader showOnMobile title="Edit produk" />
+      <PageHeader showOnMobile title="Ubah produk" />
       <ProductForm action={updateProduct.bind(null, product.id)} product={product} submitLabel="Simpan" />
     </div>
   );

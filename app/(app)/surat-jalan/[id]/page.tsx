@@ -7,6 +7,7 @@ import { CustomerBlock } from "@/components/customer-block";
 import { detailActionPageClass } from "@/components/detail-action-bar";
 import { BackLink, MetaGrid, PageHeader, StatusRow, tableClass, tdClass, thClass, theadClass, trClass } from "@/components/ui";
 import { DocBadge } from "@/app/(app)/invoices/invoice-badges";
+import { StatusBadge } from "@/components/status-badge";
 import { SuratJalanDetailActions } from "./detail-actions";
 import { ProofForm } from "./proof-form";
 
@@ -68,19 +69,9 @@ export default async function SuratJalanDetailPage({ params }: { params: Promise
         />
         <StatusRow>
           {invoiceVoid ? <DocBadge status="VOID" /> : null}
-          <span
-            className={
-              batal
-                ? "inline-flex whitespace-nowrap rounded-full bg-rose-50 px-2 py-0.5 text-xs font-medium text-rose-700 ring-1 ring-inset ring-rose-600/15"
-                : received
-                  ? "inline-flex whitespace-nowrap rounded-full bg-emerald-50 px-2 py-0.5 text-xs font-medium text-emerald-700 ring-1 ring-inset ring-emerald-600/15"
-                  : invoiceVoid
-                    ? "inline-flex whitespace-nowrap rounded-full bg-slate-100 px-2 py-0.5 text-xs font-medium text-slate-600 ring-1 ring-inset ring-slate-500/10"
-                    : "inline-flex whitespace-nowrap rounded-full bg-amber-50 px-2 py-0.5 text-xs font-medium text-amber-800 ring-1 ring-inset ring-amber-600/15"
-            }
-          >
+          <StatusBadge tone={batal ? "rose" : received ? "green" : invoiceVoid ? "slate" : "amber"}>
             {batal ? "Batal" : received ? "Diterima" : invoiceVoid ? "Dikirim · invoice batal" : "Dikirim · menunggu bukti"}
-          </span>
+          </StatusBadge>
         </StatusRow>
         {batal ? (
           <p className="mt-3 max-w-2xl text-sm leading-relaxed text-slate-600">

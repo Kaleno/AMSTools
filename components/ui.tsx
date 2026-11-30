@@ -4,6 +4,7 @@ import { useEffect, useRef } from "react";
 import Link from "next/link";
 import { useFormStatus } from "react-dom";
 import { ChevronLeft } from "lucide-react";
+import { StatusBadge } from "@/components/status-badge";
 
 export const primaryButtonClass =
   "inline-flex items-center justify-center gap-2 rounded-lg bg-steel px-3.5 py-2 text-sm font-semibold text-white shadow-sm transition hover:bg-steel-dark focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-steel/40 disabled:opacity-60";
@@ -137,17 +138,7 @@ export function StatusRow({ children }: { children: React.ReactNode }) {
 }
 
 export function Badge({ active }: { active: boolean }) {
-  return (
-    <span
-      className={
-        active
-          ? "inline-flex rounded-full bg-emerald-50 px-2 py-0.5 text-xs font-medium text-emerald-700 ring-1 ring-inset ring-emerald-600/15"
-          : "inline-flex rounded-full bg-rose-50 px-2 py-0.5 text-xs font-medium text-rose-700 ring-1 ring-inset ring-rose-600/15"
-      }
-    >
-      {active ? "Aktif" : "Suspend"}
-    </span>
-  );
+  return <StatusBadge tone={active ? "green" : "rose"}>{active ? "Aktif" : "Nonaktif"}</StatusBadge>;
 }
 
 export function TableWrap({ children }: { children: React.ReactNode }) {

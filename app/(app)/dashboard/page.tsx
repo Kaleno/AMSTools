@@ -3,6 +3,7 @@ import { redirect } from "next/navigation";
 import { prisma } from "@/lib/prisma";
 import { hasPermission, requireUser } from "@/lib/current-user";
 import { getNavItems } from "@/lib/nav";
+import { dueDayLabel } from "@/lib/due-label";
 import { formatRupiah } from "@/lib/format";
 import { OPEN_PAYMENT_STATUSES, sisaTagihan } from "@/lib/payment";
 import { queryReceivableTotals } from "@/lib/receivable-total";
@@ -181,7 +182,8 @@ export default async function DashboardPage() {
       <section className="grid grid-cols-3 gap-2 lg:gap-3">
         <TaskCard
           href="/reports/due-dates?filter=overdue"
-          label="Overdue"
+          label="Lewat jatuh tempo"
+          shortLabel="Lewat"
           value={String(overdueCount)}
           hint="Tagihan tempo yang sudah lewat"
           tone={overdueCount > 0 ? "rose" : "steel"}
@@ -248,7 +250,7 @@ export default async function DashboardPage() {
                     <Link href={`/invoices/${invoice.id}`} className="min-w-0 flex-1">
                       <p className="truncate text-sm font-semibold text-slate-900">{invoice.customer.namaPt}</p>
                       <p className="truncate text-xs text-slate-500">
-                        {invoice.noInvoice} · {overdue ? `Overdue ${Math.abs(days)} hari` : days === 0 ? "Hari ini" : `${days} hari lagi`}
+                        {invoice.noInvoice} · {dueDayLabel(days)}
                       </p>
                     </Link>
                     <div className="text-right">
