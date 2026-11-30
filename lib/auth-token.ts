@@ -3,6 +3,8 @@ import { assertProductionJwtSecret } from "@/lib/production-secrets";
 
 export const SESSION_COOKIE = "ams_session";
 export const SESSION_MAX_AGE = 60 * 60 * 24 * 7;
+/** Longer cookie when the login form has "Ingat saya" checked. */
+export const SESSION_REMEMBER_MAX_AGE = 60 * 60 * 24 * 30;
 
 export type UserRole = "SUPER_ADMIN" | "OWNER" | "ADMIN";
 
@@ -34,11 +36,11 @@ function getJwtSecret() {
   return new TextEncoder().encode(secret);
 }
 
-export async function signSession(payload: SessionPayload) {
+export async function signSession(payload: SessionPayload, maxAge = SESSION_MAX_AGE) {
   return new SignJWT(payload)
     .setProtectedHeader({ alg: "HS256" })
     .setIssuedAt()
-    .setExpirationTime(`${SESSION_MAX_AGE}s`)
+    .setExpirationTime(`${maxAge}s`)
     .sign(getJwtSecret());
 }
 
@@ -63,13 +65,13 @@ export async function verifySessionToken(token: string): Promise<SessionPayload 
   }
 }
 
-export function sessionCookieOptions() {
+export function sessionCookieOptions(maxAge = SESSION_MAX_AGE) {
   return {
     name: SESSION_COOKIE,
     httpOnly: true,
     sameSite: "lax" as const,
     secure: process.env.NODE_ENV === "production",
     path: "/",
-    maxAge: SESSION_MAX_AGE,
+    maxAge,
   };
 }

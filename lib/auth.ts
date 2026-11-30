@@ -9,6 +9,7 @@ import {
 export {
   SESSION_COOKIE,
   SESSION_MAX_AGE,
+  SESSION_REMEMBER_MAX_AGE,
   signSession,
   verifySessionToken,
   sessionCookieOptions,

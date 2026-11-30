@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import bcrypt from "bcryptjs";
 import { prisma } from "@/lib/prisma";
-import { sessionCookieOptions, signSession } from "@/lib/auth";
+import { SESSION_MAX_AGE, SESSION_REMEMBER_MAX_AGE, sessionCookieOptions, signSession } from "@/lib/auth";
 import { sessionClaims } from "@/lib/session-cookie";
 import { DUMMY_PASSWORD_HASH, LOGIN_FAILURE_MESSAGE, LOGIN_RATE_LIMIT_MESSAGE, loginIsRejected } from "@/lib/login-guard";
 import { clientAddress, loginRateLimiter } from "@/lib/login-rate-limit";
@@ -9,14 +9,15 @@ import { logServerError } from "@/lib/public-error";
 
 export async function POST(request: Request) {
   try {
-    let body: { email?: string; password?: string };
+    let body: { email?: string; password?: string; remember?: boolean };
     try {
-      body = (await request.json()) as { email?: string; password?: string };
+      body = (await request.json()) as { email?: string; password?: string; remember?: boolean };
     } catch {
       return NextResponse.json({ error: "Permintaan tidak valid." }, { status: 400 });
     }
     const email = body.email?.trim().toLowerCase();
     const password = body.password ?? "";
+    const remember = body.remember === true;
 
     if (!email || !password) {
       return NextResponse.json({ error: "Email dan password wajib diisi." }, { status: 400 });
@@ -55,7 +56,8 @@ export async function POST(request: Request) {
 
     loginRateLimiter.clear(ip, email);
 
-    const token = await signSession(sessionClaims(user));
+    const maxAge = remember ? SESSION_REMEMBER_MAX_AGE : SESSION_MAX_AGE;
+    const token = await signSession(sessionClaims(user), maxAge);
     const response = NextResponse.json({
       ok: true,
       mustChangePassword: user.mustChangePassword,
@@ -66,7 +68,7 @@ export async function POST(request: Request) {
         role: user.role,
       },
     });
-    const cookie = sessionCookieOptions();
+    const cookie = sessionCookieOptions(maxAge);
     response.cookies.set(cookie.name, token, cookie);
     return response;
   } catch (error) {
