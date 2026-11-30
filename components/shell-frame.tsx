@@ -118,7 +118,25 @@ export function ShellFrame({
                   <span className="block text-sm font-medium text-slate-900">{userName}</span>
                   <span className="block text-xs text-slate-500">{role}</span>
                 </p>
-                <LogoutButton className="flex w-full rounded-lg px-3 py-2 text-left text-sm font-medium text-slate-700 hover:bg-slate-50 disabled:opacity-60" />
+                {items.some((item) => item.href === "/account") ? (
+                  <Link
+                    href="/account"
+                    className="flex min-h-10 items-center rounded-lg px-3 text-sm font-medium text-slate-700 hover:bg-slate-50"
+                    onClick={() => setMenuOpen(false)}
+                  >
+                    Profil
+                  </Link>
+                ) : null}
+                {items.some((item) => item.href === "/settings") ? (
+                  <Link
+                    href="/settings"
+                    className="flex min-h-10 items-center rounded-lg px-3 text-sm font-medium text-slate-700 hover:bg-slate-50"
+                    onClick={() => setMenuOpen(false)}
+                  >
+                    Pengaturan
+                  </Link>
+                ) : null}
+                <LogoutButton className="flex min-h-10 w-full items-center rounded-lg px-3 text-left text-sm font-medium text-slate-700 hover:bg-slate-50 disabled:opacity-60" />
               </div>
             ) : null}
           </div>
