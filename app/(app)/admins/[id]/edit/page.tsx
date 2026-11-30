@@ -15,7 +15,7 @@ export default async function EditAdminPage({ params }: { params: Promise<{ id: 
 
   return (
     <div>
-      <PageHeader showOnMobile title="Edit Admin" description={admin.email} />
+      <PageHeader showOnMobile title="Ubah Admin" description={admin.email} />
       <AdminForm action={updateAdmin.bind(null, admin.id)} admin={admin} submitLabel="Simpan" />
     </div>
   );

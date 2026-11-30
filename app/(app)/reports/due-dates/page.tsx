@@ -4,6 +4,7 @@ import { hasPermission, requirePermission } from "@/lib/current-user";
 import { addWibDays, daysDiffWib, formatWibLong, parseWibDate, wibDateString } from "@/lib/datetime";
 import { formatRupiah } from "@/lib/format";
 import { sisaTagihan } from "@/lib/payment";
+import { dueDayLabel } from "@/lib/due-label";
 import { dueDateTempoSql, dueInvoiceWhere } from "@/lib/report-filters";
 import { filteredExportHref, filtersDiffer } from "@/lib/list-search";
 import { queryReceivableTotals } from "@/lib/receivable-total";
@@ -60,7 +61,7 @@ export default async function DueDatesPage({
           value: filter,
           options: [
             { value: "semua", label: "Semua belum lunas" },
-            { value: "overdue", label: "Overdue" },
+            { value: "overdue", label: "Lewat jatuh tempo" },
             { value: "minggu", label: `${dueDays} hari ke depan` },
           ],
         }}
@@ -155,7 +156,7 @@ function DueLabel({ days }: { days: number }) {
   const overdue = days < 0;
   return (
     <p className={`text-xs font-semibold ${overdue ? "text-rose-700" : "text-amber-700"}`}>
-      {overdue ? `Overdue ${Math.abs(days)} hari` : days === 0 ? "Hari ini" : `${days} hari lagi`}
+      {dueDayLabel(days)}
     </p>
   );
 }

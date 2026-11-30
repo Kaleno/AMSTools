@@ -11,6 +11,7 @@ import { EmptyState, ListSummary, PageHeader, TableWrap, tableClass, tdClass, th
 import { ListPager } from "@/components/list-pager";
 import { pageWindow } from "@/lib/pagination";
 import { DocBadge, ShipBadge } from "@/app/(app)/invoices/invoice-badges";
+import { StatusBadge } from "@/components/status-badge";
 
 export default async function SuratJalanListPage({
   searchParams,
@@ -147,23 +148,7 @@ function invoiceRemainLabel(invoice: Parameters<typeof remainingItemCount>[0]) {
 }
 
 function StatusPill({ status }: { status: string }) {
-  if (status === "BATAL") {
-    return (
-      <span className="inline-flex rounded-full bg-rose-50 px-2 py-0.5 text-xs font-medium text-rose-700 ring-1 ring-inset ring-rose-600/15">
-        Batal
-      </span>
-    );
-  }
-  if (status === "DITERIMA") {
-    return (
-      <span className="inline-flex rounded-full bg-emerald-50 px-2 py-0.5 text-xs font-medium text-emerald-700 ring-1 ring-inset ring-emerald-600/15">
-        Diterima
-      </span>
-    );
-  }
-  return (
-    <span className="inline-flex rounded-full bg-steel-tint px-2 py-0.5 text-xs font-medium text-steel-dark ring-1 ring-inset ring-steel/15">
-      Dikirim
-    </span>
-  );
+  if (status === "BATAL") return <StatusBadge tone="rose">Batal</StatusBadge>;
+  if (status === "DITERIMA") return <StatusBadge tone="green">Diterima</StatusBadge>;
+  return <StatusBadge tone="steel">Dikirim</StatusBadge>;
 }

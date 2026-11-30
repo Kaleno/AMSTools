@@ -19,7 +19,7 @@ export default async function EditCompanyPage({ params }: { params: Promise<{ id
 
   return (
     <div>
-      <PageHeader showOnMobile title="Edit perusahaan" description={tenant.namaPt} />
+      <PageHeader showOnMobile title="Ubah perusahaan" description={tenant.namaPt} />
       <CompanyForm
         action={action}
         submitLabel="Simpan perubahan"
