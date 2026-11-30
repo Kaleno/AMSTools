@@ -17,9 +17,10 @@ const listHeadClass =
   "whitespace-nowrap bg-slate-50 px-1.5 py-2 text-left text-[11px] font-semibold uppercase tracking-wide text-slate-500 xl:px-2";
 const listHeadRightClass =
   "whitespace-nowrap bg-slate-50 px-1.5 py-2 text-right text-[11px] font-semibold uppercase tracking-wide text-slate-500 xl:px-2";
-const listCellClass = "px-1.5 py-2 align-middle text-[12px] leading-tight text-slate-700 xl:px-2 xl:text-[13px]";
+const listCellClass =
+  "overflow-hidden px-1.5 py-2 align-middle text-[12px] leading-tight text-slate-700 xl:px-2 xl:text-[13px]";
 const listMoneyClass =
-  "whitespace-nowrap px-1.5 py-2 text-right text-[12px] font-semibold tabular-nums leading-tight text-slate-900 xl:px-2 xl:text-[13px]";
+  "overflow-hidden whitespace-nowrap px-1.5 py-2 text-right text-[12px] font-semibold tabular-nums leading-tight text-slate-900 xl:px-2 xl:text-[13px]";
 
 export default async function InvoicesPage({
   searchParams,
@@ -155,7 +156,15 @@ export default async function InvoicesPage({
           </div>
           <div className="hidden md:block">
             <TableWrap>
-              <table className="w-full border-collapse text-left">
+              <table className="w-full table-fixed border-collapse text-left">
+                <colgroup>
+                  <col className="w-[24%]" />
+                  <col className="w-[11%]" />
+                  <col className="w-[16%]" />
+                  <col className="w-[17%]" />
+                  <col className="w-[11%]" />
+                  <col className="w-[21%]" />
+                </colgroup>
                 <thead>
                   <tr>
                     <th className={listHeadClass}>No. Inv</th>
@@ -173,21 +182,21 @@ export default async function InvoicesPage({
                         <Link
                           href={`/invoices/${invoice.id}`}
                           title={invoice.noInvoice}
-                          className="font-semibold tabular-nums text-steel hover:text-steel-dark"
+                          className="block truncate font-semibold tabular-nums text-steel hover:text-steel-dark"
                         >
                           {invoice.noInvoice}
                         </Link>
                       </td>
                       <td className={`${listCellClass} whitespace-nowrap`}>
                         {invoice.noPo ? (
-                          <span className="block max-w-[9rem] truncate" title={invoice.noPo}>
+                          <span className="inline-block max-w-[7.5rem] truncate align-bottom" title={invoice.noPo}>
                             {invoice.noPo}
                           </span>
                         ) : (
                           <span className="text-slate-400">—</span>
                         )}
                       </td>
-                      <td className={`${listCellClass} w-full max-w-0`}>
+                      <td className={listCellClass}>
                         <p className="truncate" title={invoice.customer.namaPt}>
                           {invoice.customer.namaPt}
                         </p>
