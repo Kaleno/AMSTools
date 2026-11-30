@@ -16,7 +16,10 @@ export function SettingsForm({ tenant }: { tenant: Tenant }) {
   const confirmTouched = password.length > 0 || confirmPassword.length > 0;
 
   useEffect(() => {
-    if (!state?.ok) return;
+    if (!state?.ok) {
+      setToast(null);
+      return;
+    }
     setToast("Pengaturan tersimpan.");
     const timer = window.setTimeout(() => setToast(null), 3200);
     return () => window.clearTimeout(timer);
