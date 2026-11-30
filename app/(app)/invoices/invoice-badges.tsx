@@ -45,16 +45,10 @@ export function InvoiceTableStatus({
 }) {
   const voided = dokumen === "VOID";
   return (
-    <div className="flex flex-col items-start gap-1 xl:flex-row xl:flex-nowrap xl:items-center">
-      <div className="flex flex-nowrap items-center gap-1">
-        <DocBadge status={dokumen} />
-        <PaymentBadge metode={metode} status={pembayaran} />
-      </div>
-      {voided ? null : (
-        <div className="flex shrink-0 flex-nowrap items-center gap-1">
-          <ShipBadge status={pengiriman} />
-        </div>
-      )}
+    <div className="flex max-w-[11rem] flex-wrap items-center gap-1 xl:max-w-none xl:flex-nowrap">
+      <DocBadge status={dokumen} />
+      <PaymentBadge metode={metode} status={pembayaran} />
+      {voided ? null : <ShipBadge status={pengiriman} />}
     </div>
   );
 }
