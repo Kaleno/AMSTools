@@ -17,9 +17,9 @@ const listHeadClass =
   "whitespace-nowrap bg-slate-50 px-2 py-2 text-left text-[11px] font-semibold uppercase tracking-wide text-slate-500";
 const listHeadRightClass =
   "whitespace-nowrap bg-slate-50 px-2 py-2 text-right text-[11px] font-semibold uppercase tracking-wide text-slate-500";
-const listCellClass = "px-2 py-2 align-middle text-[13px] leading-tight text-slate-700";
+const listCellClass = "overflow-hidden px-2 py-2 align-middle text-[13px] leading-tight text-slate-700";
 const listMoneyClass =
-  "whitespace-nowrap px-2 py-2 text-right text-[13px] font-semibold tabular-nums leading-tight text-slate-900";
+  "overflow-hidden whitespace-nowrap px-2 py-2 text-right text-[13px] font-semibold tabular-nums leading-tight text-slate-900";
 
 export default async function InvoicesPage({
   searchParams,
@@ -128,11 +128,14 @@ export default async function InvoicesPage({
           </ListSummary>
           <div className="space-y-2 md:hidden">
             {invoices.map((invoice) => (
-              <Link key={invoice.id} href={`/invoices/${invoice.id}`} className="panel block p-4">
+              <Link key={invoice.id} href={`/invoices/${invoice.id}`} className="panel block min-w-0 p-4">
                 <div className="flex items-start justify-between gap-3">
-                  <div>
-                    <p className="font-semibold text-slate-900">{invoice.noInvoice}</p>
-                    <p className="text-sm text-slate-600">{invoice.customer.namaPt}</p>
+                  <div className="min-w-0">
+                    <p className="truncate font-semibold text-slate-900">{invoice.noInvoice}</p>
+                    <p className="truncate whitespace-nowrap text-xs text-slate-500">
+                      {invoice.noPo ? invoice.noPo : <span className="text-slate-400">—</span>}
+                    </p>
+                    <p className="truncate text-sm text-slate-600">{invoice.customer.namaPt}</p>
                     <p className="mt-1 text-xs text-slate-500">{formatWibLong(invoice.tanggalInvoice)}</p>
                   </div>
                   <div className="text-right">
@@ -152,10 +155,19 @@ export default async function InvoicesPage({
           </div>
           <div className="hidden md:block">
             <TableWrap>
-              <table className="w-full table-auto border-collapse text-left text-[13px]">
+              <table className="w-full table-fixed border-collapse text-left text-[13px]">
+                <colgroup>
+                  <col className="w-[24%]" />
+                  <col className="w-[12%]" />
+                  <col />
+                  <col className="w-[17%]" />
+                  <col className="w-[11%]" />
+                  <col className="w-[20%]" />
+                </colgroup>
                 <thead>
                   <tr>
                     <th className={listHeadClass}>No. Inv</th>
+                    <th className={listHeadClass}>No. PO</th>
                     <th className={listHeadClass}>Customer</th>
                     <th className={listHeadClass}>Tanggal</th>
                     <th className={listHeadRightClass}>Total</th>
@@ -166,22 +178,31 @@ export default async function InvoicesPage({
                   {invoices.map((invoice) => (
                     <ClickableRow key={invoice.id} href={`/invoices/${invoice.id}`}>
                       <td className={`${listCellClass} whitespace-nowrap`}>
-                        <Link href={`/invoices/${invoice.id}`} className="font-semibold tabular-nums text-steel hover:text-steel-dark">
+                        <Link
+                          href={`/invoices/${invoice.id}`}
+                          title={invoice.noInvoice}
+                          className="block truncate font-semibold tabular-nums text-steel hover:text-steel-dark"
+                        >
                           {invoice.noInvoice}
                         </Link>
-                        <p
-                          className="max-w-[10.5rem] truncate text-[11px] font-normal text-slate-500"
-                          title={invoice.noPo ? `PO ${invoice.noPo}` : undefined}
-                        >
-                          {invoice.noPo ? `PO ${invoice.noPo}` : "—"}
-                        </p>
                       </td>
-                      <td className={`${listCellClass} w-full max-w-0`}>
+                      <td className={`${listCellClass} whitespace-nowrap`}>
+                        {invoice.noPo ? (
+                          <span className="block truncate text-slate-700" title={invoice.noPo}>
+                            {invoice.noPo}
+                          </span>
+                        ) : (
+                          <span className="text-slate-400">—</span>
+                        )}
+                      </td>
+                      <td className={`${listCellClass} max-w-0`}>
                         <p className="truncate" title={invoice.customer.namaPt}>
                           {invoice.customer.namaPt}
                         </p>
                       </td>
-                      <td className={`${listCellClass} whitespace-nowrap tabular-nums`}>{formatWibLong(invoice.tanggalInvoice)}</td>
+                      <td className={`${listCellClass} whitespace-nowrap tabular-nums`} title={formatWibLong(invoice.tanggalInvoice)}>
+                        {formatWibLong(invoice.tanggalInvoice)}
+                      </td>
                       <td className={listMoneyClass}>
                         <p>{formatRupiah(invoice.grandTotal)}</p>
                         {invoice.statusPembayaran === "SEBAGIAN" ? (
