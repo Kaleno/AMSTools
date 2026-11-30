@@ -16,7 +16,8 @@ import {
   nextSuratJalanUrutan,
   shipmentQtyError,
 } from "@/lib/shipping";
-import { saveProofPhoto } from "@/lib/uploads";
+import { proofCountError } from "@/lib/proof-photo";
+import { deleteProofFile, saveProofPhoto } from "@/lib/uploads";
 
 const NUMBER_TAKEN = "Nomor Surat Jalan sudah dipakai.";
 
@@ -243,14 +244,19 @@ export async function uploadProof(suratJalanId: string, _prev: ActionState, form
     return { error: "Pilih foto bukti terima." };
   }
 
+  let savedPath: string | null = null;
   try {
-    const buktiTerimaUrl = await saveProofPhoto(current.tenant.id, sj.id, file);
+    const saved = await saveProofPhoto(current.tenant.id, file);
+    savedPath = saved.path;
     await prisma.$transaction(async (tx) => {
       const locked = await lockInvoiceRow(tx, sj.invoice.id, current.tenant.id);
       if (!locked) throw new PublicError("Invoice tidak ditemukan.");
       const fresh = await tx.suratJalan.findFirst({
         where: { id: sj.id, tenantId: current.tenant.id },
-        include: { invoice: { select: { statusDokumen: true } } },
+        include: {
+          invoice: { select: { statusDokumen: true } },
+          _count: { select: { photos: true } },
+        },
       });
       if (!fresh) throw new PublicError("Surat Jalan tidak ditemukan.");
       if (fresh.statusPengiriman === "BATAL") {
@@ -259,21 +265,88 @@ export async function uploadProof(suratJalanId: string, _prev: ActionState, form
       if (fresh.invoice.statusDokumen === "VOID") {
         throw new PublicError("Invoice sudah dibatalkan. Bukti terima tidak bisa diunggah.");
       }
+      const countError = proofCountError(fresh._count.photos);
+      if (countError) throw new PublicError(countError);
+      await tx.suratJalanPhoto.create({
+        data: {
+          tenantId: current.tenant.id,
+          suratJalanId: fresh.id,
+          path: saved.path,
+          mime: saved.mime,
+          size: saved.size,
+          createdById: current.user.id,
+        },
+      });
       await tx.suratJalan.update({
         where: { id: fresh.id },
         data: {
-          buktiTerimaUrl,
+          buktiTerimaUrl: fresh.buktiTerimaUrl ?? saved.path,
           statusPengiriman: "DITERIMA",
           ...(fresh.tanggalDiterima ? {} : { tanggalDiterima: new Date() }),
         },
       });
     });
   } catch (error) {
+    if (savedPath) await deleteProofFile(savedPath).catch(() => undefined);
     return { error: actionErrorMessage(error, "surat-jalan.proof", "Gagal unggah bukti.") };
   }
 
   revalidatePath(`/surat-jalan/${sj.id}`);
   revalidatePath("/surat-jalan");
   revalidatePath("/dashboard");
-  redirect(`/surat-jalan/${sj.id}?notice=${encodeURIComponent(sj.tanggalDiterima ? "Foto bukti diganti." : "Bukti diterima.")}`);
+  redirect(
+    `/surat-jalan/${sj.id}?notice=${encodeURIComponent(sj.tanggalDiterima ? "Foto bukti ditambahkan." : "Bukti diterima.")}`,
+  );
+}
+
+export async function deleteProofPhoto(photoId: string): Promise<ActionState> {
+  const current = await requirePermission("canManageSuratJalan");
+  const photo = await prisma.suratJalanPhoto.findFirst({
+    where: { id: photoId, tenantId: current.tenant.id },
+    select: {
+      id: true,
+      path: true,
+      suratJalanId: true,
+      suratJalan: { select: { invoiceId: true } },
+    },
+  });
+  if (!photo) return { error: "Foto tidak ditemukan." };
+
+  try {
+    await prisma.$transaction(async (tx) => {
+      const locked = await lockInvoiceRow(tx, photo.suratJalan.invoiceId, current.tenant.id);
+      if (!locked) throw new PublicError("Invoice tidak ditemukan.");
+      const fresh = await tx.suratJalanPhoto.findFirst({
+        where: { id: photo.id, tenantId: current.tenant.id },
+      });
+      if (!fresh) throw new PublicError("Foto tidak ditemukan.");
+      await tx.suratJalanPhoto.delete({ where: { id: fresh.id } });
+      const owner = await tx.suratJalan.findFirst({
+        where: { id: fresh.suratJalanId, tenantId: current.tenant.id },
+        select: { buktiTerimaUrl: true },
+      });
+      if (owner?.buktiTerimaUrl === fresh.path) {
+        const next = await tx.suratJalanPhoto.findFirst({
+          where: { suratJalanId: fresh.suratJalanId, tenantId: current.tenant.id },
+          orderBy: { createdAt: "asc" },
+          select: { path: true },
+        });
+        await tx.suratJalan.update({
+          where: { id: fresh.suratJalanId },
+          data: { buktiTerimaUrl: next?.path ?? null },
+        });
+      }
+    });
+  } catch (error) {
+    return { error: actionErrorMessage(error, "surat-jalan.proof.delete", "Gagal menghapus foto.") };
+  }
+
+  await deleteProofFile(photo.path).catch((error) => {
+    actionErrorMessage(error, "surat-jalan.proof.delete-file", "Gagal menghapus berkas.");
+  });
+
+  revalidatePath(`/surat-jalan/${photo.suratJalanId}`);
+  revalidatePath("/surat-jalan");
+  revalidatePath("/dashboard");
+  return { error: null };
 }

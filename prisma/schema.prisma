@@ -30,11 +30,12 @@ model Tenant {
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
-  users       User[]
-  customers   Customer[]
-  products    Product[]
-  invoices    Invoice[]
-  suratJalans SuratJalan[]
+  users            User[]
+  customers        Customer[]
+  products         Product[]
+  invoices         Invoice[]
+  suratJalans      SuratJalan[]
+  suratJalanPhotos SuratJalanPhoto[]
 }
 
 model User {
@@ -63,6 +64,7 @@ model User {
   updatedInvoices      Invoice[]    @relation("InvoiceUpdater")
   createdSuratJalans   SuratJalan[] @relation("SjCreator")
   cancelledSuratJalans SuratJalan[] @relation("SjCanceller")
+  proofPhotos          SuratJalanPhoto[] @relation("ProofPhotoCreator")
   paidInvoices         Invoice[]    @relation("InvoicePaidBy")
   pembayarans          Pembayaran[] @relation("PaymentCreator")
 }
@@ -198,9 +200,27 @@ model SuratJalan {
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
-  items SuratJalanItem[]
+  items  SuratJalanItem[]
+  photos SuratJalanPhoto[]
 
   @@unique([tenantId, noSuratJalan])
+}
+
+model SuratJalanPhoto {
+  id           String     @id @default(cuid())
+  tenantId     String
+  tenant       Tenant     @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  suratJalanId String
+  suratJalan   SuratJalan @relation(fields: [suratJalanId], references: [id], onDelete: Cascade)
+
+  path        String   @unique
+  mime        String
+  size        Int
+  createdAt   DateTime @default(now())
+  createdById String?
+  createdBy   User?    @relation("ProofPhotoCreator", fields: [createdById], references: [id], onDelete: SetNull)
+
+  @@index([tenantId, suratJalanId])
 }
 
 model Pembayaran {

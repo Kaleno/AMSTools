@@ -6,7 +6,8 @@ const nextConfig = {
   serverExternalPackages: ["exceljs-hardened"],
   experimental: {
     serverActions: {
-      bodySizeLimit: "3mb",
+      // One proof photo may be 10MB. Leave room for the multipart body around it.
+      bodySizeLimit: "12mb",
     },
   },
   async headers() {
