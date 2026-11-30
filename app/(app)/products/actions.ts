@@ -6,7 +6,7 @@ import { prisma } from "@/lib/prisma";
 import { PublicError, actionErrorMessage } from "@/lib/public-error";
 import { requirePermission } from "@/lib/current-user";
 import { kodeProdukTaken, nextProductCode } from "@/lib/product-code";
-import { parseProductWorkbook, type ProductExcelRow } from "@/lib/product-excel";
+import { MAX_PRODUCT_FILE_BYTES, parseProductWorkbook, type ProductExcelRow } from "@/lib/product-excel";
 import {
   classifyProductImport,
   deleteProductImportFile,
@@ -146,7 +146,7 @@ export async function previewProductImport(_prev: ImportState, formData: FormDat
   if (!(file instanceof File) || file.size === 0) {
     return { error: "Pilih file Excel terlebih dahulu." };
   }
-  if (file.size > 2 * 1024 * 1024) {
+  if (file.size > MAX_PRODUCT_FILE_BYTES) {
     return { error: "File maksimal 2MB." };
   }
 
@@ -194,7 +194,7 @@ export async function confirmProductImport(_prev: ImportState, formData: FormDat
   const token = str(formData, "importToken");
   const root = productImportRoot();
   const buffer = await readProductImportFile(root, current.tenant.id, token);
-  if (!buffer || buffer.length > 2 * 1024 * 1024) {
+  if (!buffer || buffer.length > MAX_PRODUCT_FILE_BYTES) {
     return { error: "Pratinjau kedaluwarsa. Unggah file lagi." };
   }
 

@@ -3,7 +3,7 @@ import { securityHeaders } from "./lib/security-headers.mjs";
 /** @type {import('next').NextConfig} */
 const nextConfig = {
   poweredByHeader: false,
-  serverExternalPackages: ["exceljs"],
+  serverExternalPackages: ["exceljs-hardened"],
   experimental: {
     serverActions: {
       bodySizeLimit: "3mb",

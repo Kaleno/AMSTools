@@ -1,4 +1,4 @@
-import ExcelJS from "exceljs";
+import ExcelJS from "exceljs-hardened";
 
 export const PRODUCT_SHEET_HEADERS = ["kode_produk", "nama_produk", "satuan", "harga_default", "keterangan"] as const;
 
@@ -10,7 +10,40 @@ export type ProductExcelRow = {
   keterangan: string;
 };
 
+/** Same ceiling the upload action already enforces. */
+export const MAX_PRODUCT_FILE_BYTES = 2 * 1024 * 1024;
+/** Declared uncompressed size of one zip entry. A product sheet does not need more. */
+export const MAX_ZIP_ENTRY_UNCOMPRESSED = 16 * 1024 * 1024;
+/** Declared uncompressed size of the whole xlsx. Stops a small upload expanding without bound. */
+export const MAX_ZIP_TOTAL_UNCOMPRESSED = 32 * 1024 * 1024;
+export const MAX_ZIP_ENTRIES = 64;
+export const MAX_DATA_ROWS = 5000;
+export const MAX_COLUMNS = 32;
+
+export const PRODUCT_FILE_TOO_BIG = "File maksimal 2MB.";
+export const PRODUCT_SHEET_TOO_BIG = "File Excel terlalu besar untuk dibuka.";
+export const PRODUCT_ROW_LIMIT = `Maksimal ${MAX_DATA_ROWS} baris data.`;
+export const PRODUCT_COLUMN_LIMIT = `Maksimal ${MAX_COLUMNS} kolom.`;
+
 const OLE_MAGIC = Buffer.from([0xd0, 0xcf, 0x11, 0xe0]);
+const ZIP_LOCAL = 0x04034b50;
+const ZIP_CENTRAL = 0x02014b50;
+const ZIP_EOCD = 0x06054b50;
+const UNSAFE_KEYS = new Set(["__proto__", "prototype", "constructor"]);
+const XLSX_READ_OPTIONS = {
+  maxEntryUncompressedSize: MAX_ZIP_ENTRY_UNCOMPRESSED,
+  maxTotalUncompressedSize: MAX_ZIP_TOTAL_UNCOMPRESSED,
+  maxMergeCells: 1024,
+  maxDataValidationCells: MAX_DATA_ROWS * MAX_COLUMNS,
+  maxDefinedNameCells: MAX_DATA_ROWS * MAX_COLUMNS,
+};
+
+class SheetLimitError extends Error {
+  constructor(message: string) {
+    super(message);
+    this.name = "SheetLimitError";
+  }
+}
 
 function normHeader(value: string) {
   return value
@@ -20,8 +53,15 @@ function normHeader(value: string) {
     .replace(/[^\w]/g, "_");
 }
 
+export function isUnsafeRecordKey(key: string) {
+  const trimmed = key.trim();
+  if (!trimmed) return true;
+  return UNSAFE_KEYS.has(trimmed) || UNSAFE_KEYS.has(normHeader(trimmed));
+}
+
 function pick(record: Record<string, string>, aliases: string[]) {
   for (const [key, value] of Object.entries(record)) {
+    if (isUnsafeRecordKey(key)) continue;
     if (aliases.includes(normHeader(key))) return value.trim();
   }
   return "";
@@ -45,18 +85,30 @@ export function rowFromRecord(record: Record<string, string>): ProductExcelRow {
 
 export function rowsFromTable(table: string[][]): { rows: ProductExcelRow[]; error?: string } {
   if (table.length === 0) return { rows: [], error: "File kosong." };
+  if (table.length > MAX_DATA_ROWS + 1) return { rows: [], error: PRODUCT_ROW_LIMIT };
+  if (table.some((line) => line.length > MAX_COLUMNS)) return { rows: [], error: PRODUCT_COLUMN_LIMIT };
   const [headers, ...body] = table;
   if (!body.length) return { rows: [], error: "Tidak ada baris data. Baris pertama harus header." };
   const rows = body.map((line) => {
-    const record: Record<string, string> = {};
+    const record = Object.create(null) as Record<string, string>;
     headers.forEach((header, index) => {
       const key = String(header ?? "").trim();
-      if (!key) return;
+      if (isUnsafeRecordKey(key)) return;
       record[key] = String(line[index] ?? "");
     });
     return rowFromRecord(record);
   });
   return { rows };
+}
+
+function takeCell(row: string[], value: string) {
+  if (row.length >= MAX_COLUMNS) throw new SheetLimitError(PRODUCT_COLUMN_LIMIT);
+  row.push(value);
+}
+
+function takeRow(table: string[][], row: string[]) {
+  if (table.length >= MAX_DATA_ROWS + 1) throw new SheetLimitError(PRODUCT_ROW_LIMIT);
+  table.push(row);
 }
 
 export function parseCsv(text: string): string[][] {
@@ -86,13 +138,13 @@ export function parseCsv(text: string): string[][] {
       continue;
     }
     if (char === ",") {
-      row.push(cell);
+      takeCell(row, cell);
       cell = "";
       continue;
     }
     if (char === "\n") {
-      row.push(cell);
-      table.push(row);
+      takeCell(row, cell);
+      takeRow(table, row);
       row = [];
       cell = "";
       continue;
@@ -101,8 +153,8 @@ export function parseCsv(text: string): string[][] {
   }
 
   if (cell.length > 0 || row.length > 0) {
-    row.push(cell);
-    table.push(row);
+    takeCell(row, cell);
+    takeRow(table, row);
   }
   return table;
 }
@@ -128,15 +180,88 @@ function cellText(cell: ExcelJS.Cell) {
   return String(cell.text ?? "").trim();
 }
 
+function zipPartIsUnsafe(part: string) {
+  if (!part) return false;
+  const base = part.replace(/\.[^.]+$/, "");
+  const candidates = base.length > 0 && base !== part ? [part, base] : [part];
+  return candidates.some((candidate) => {
+    const trimmed = candidate.trim();
+    if (!trimmed) return false;
+    return UNSAFE_KEYS.has(trimmed) || UNSAFE_KEYS.has(normHeader(trimmed));
+  });
+}
+
+function zipNameIsUnsafe(name: string) {
+  return name.split("/").some((part) => zipPartIsUnsafe(part));
+}
+
+/** Reads the central directory only. Does not inflate entry data. */
+function zipLimitMessage(buffer: Buffer): string | null {
+  if (buffer.length < 22 || buffer.readUInt32LE(0) !== ZIP_LOCAL) return "File Excel tidak bisa dibaca. Unggah .xlsx atau .csv.";
+  const start = Math.max(0, buffer.length - (65535 + 22));
+  let eocd = -1;
+  for (let index = buffer.length - 22; index >= start; index -= 1) {
+    if (buffer.readUInt32LE(index) !== ZIP_EOCD) continue;
+    const commentLength = buffer.readUInt16LE(index + 20);
+    if (index + 22 + commentLength === buffer.length) {
+      eocd = index;
+      break;
+    }
+  }
+  if (eocd < 0) return "File Excel tidak bisa dibaca. Unggah .xlsx atau .csv.";
+
+  const entryCount = buffer.readUInt16LE(eocd + 10);
+  const cdSize = buffer.readUInt32LE(eocd + 12);
+  const cdOffset = buffer.readUInt32LE(eocd + 16);
+  if (entryCount === 0xffff || cdSize === 0xffffffff || cdOffset === 0xffffffff) return PRODUCT_SHEET_TOO_BIG;
+  if (entryCount > MAX_ZIP_ENTRIES) return PRODUCT_SHEET_TOO_BIG;
+  if (cdOffset > buffer.length || cdSize > buffer.length || cdOffset + cdSize > buffer.length) {
+    return "File Excel tidak bisa dibaca. Unggah .xlsx atau .csv.";
+  }
+
+  let offset = cdOffset;
+  const end = cdOffset + cdSize;
+  let seen = 0;
+  let total = 0;
+  while (seen < entryCount) {
+    if (offset + 46 > end || buffer.readUInt32LE(offset) !== ZIP_CENTRAL) {
+      return "File Excel tidak bisa dibaca. Unggah .xlsx atau .csv.";
+    }
+    const compressed = buffer.readUInt32LE(offset + 20);
+    const uncompressed = buffer.readUInt32LE(offset + 24);
+    if (compressed === 0xffffffff || uncompressed === 0xffffffff) return PRODUCT_SHEET_TOO_BIG;
+    if (uncompressed > MAX_ZIP_ENTRY_UNCOMPRESSED) return PRODUCT_SHEET_TOO_BIG;
+    total += uncompressed;
+    if (total > MAX_ZIP_TOTAL_UNCOMPRESSED) return PRODUCT_SHEET_TOO_BIG;
+    const nameLength = buffer.readUInt16LE(offset + 28);
+    const extraLength = buffer.readUInt16LE(offset + 30);
+    const commentLength = buffer.readUInt16LE(offset + 32);
+    const next = offset + 46 + nameLength + extraLength + commentLength;
+    if (next > end) return "File Excel tidak bisa dibaca. Unggah .xlsx atau .csv.";
+    const name = buffer.toString("utf8", offset + 46, offset + 46 + nameLength);
+    if (zipNameIsUnsafe(name)) return "File Excel tidak bisa dibaca. Unggah .xlsx atau .csv.";
+    seen += 1;
+    offset = next;
+  }
+  return null;
+}
+
+function isBombError(error: unknown) {
+  return error instanceof Error && /decompression bomb|Refusing to decompress|Refusing to read/i.test(error.message);
+}
+
 async function tableFromXlsx(buffer: Buffer): Promise<string[][]> {
   const workbook = new ExcelJS.Workbook();
-  // exceljs 4.4 still types Buffer as the pre-Node-22 interface.
-  await workbook.xlsx.load(buffer as unknown as Parameters<ExcelJS.Xlsx["load"]>[0]);
+  // The hardened package still types Buffer as the pre-Node-22 interface.
+  await workbook.xlsx.load(buffer as unknown as Parameters<ExcelJS.Xlsx["load"]>[0], XLSX_READ_OPTIONS);
   const sheet = workbook.worksheets[0];
   if (!sheet) return [];
+  if (sheet.rowCount > MAX_DATA_ROWS + 1) throw new SheetLimitError(PRODUCT_ROW_LIMIT);
+  if (sheet.columnCount > MAX_COLUMNS) throw new SheetLimitError(PRODUCT_COLUMN_LIMIT);
   const table: string[][] = [];
   for (let rowNumber = 1; rowNumber <= sheet.rowCount; rowNumber += 1) {
     const row = sheet.getRow(rowNumber);
+    if (row.cellCount > MAX_COLUMNS) throw new SheetLimitError(PRODUCT_COLUMN_LIMIT);
     const cells: string[] = [];
     for (let column = 1; column <= row.cellCount; column += 1) {
       cells.push(cellText(row.getCell(column)));
@@ -158,15 +283,22 @@ export async function buildProductWorkbook(rows: ProductExcelRow[]) {
 }
 
 export async function parseProductWorkbook(buffer: Buffer): Promise<{ rows: ProductExcelRow[]; error?: string }> {
+  if (buffer.length > MAX_PRODUCT_FILE_BYTES) {
+    return { rows: [], error: PRODUCT_FILE_TOO_BIG };
+  }
   if (buffer.length >= 4 && buffer.subarray(0, 4).equals(OLE_MAGIC)) {
     return { rows: [], error: "File .xls lama tidak didukung. Simpan sebagai .xlsx atau .csv." };
   }
 
   const zip = buffer.length >= 2 && buffer[0] === 0x50 && buffer[1] === 0x4b;
   if (zip) {
+    const limited = zipLimitMessage(buffer);
+    if (limited) return { rows: [], error: limited };
     try {
       return rowsFromTable(await tableFromXlsx(buffer));
-    } catch {
+    } catch (error) {
+      if (error instanceof SheetLimitError) return { rows: [], error: error.message };
+      if (isBombError(error)) return { rows: [], error: PRODUCT_SHEET_TOO_BIG };
       return { rows: [], error: "File Excel tidak bisa dibaca. Unggah .xlsx atau .csv." };
     }
   }
@@ -175,6 +307,10 @@ export async function parseProductWorkbook(buffer: Buffer): Promise<{ rows: Prod
     return { rows: [], error: "File Excel tidak bisa dibaca. Unggah .xlsx atau .csv." };
   }
 
-  const text = buffer.toString("utf8");
-  return rowsFromTable(parseCsv(text));
+  try {
+    return rowsFromTable(parseCsv(buffer.toString("utf8")));
+  } catch (error) {
+    if (error instanceof SheetLimitError) return { rows: [], error: error.message };
+    throw error;
+  }
 }
