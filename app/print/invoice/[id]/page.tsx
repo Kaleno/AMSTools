@@ -16,17 +16,17 @@ export default async function PrintInvoicePage({ params }: { params: Promise<{ i
   });
   if (!invoice) notFound();
   const tenant = invoice.tenant;
-  const rows = padRows(invoice.items, 8);
+  const rows = padRows(invoice.items, 6);
 
   return (
     <>
       <PrintToolbar backHref={`/invoices/${invoice.id}`} />
-      <article className="print-sheet bg-white p-6">
-        <CompanyLetterhead tenant={tenant} className="mb-4" />
+      <article className="print-sheet bg-white p-5">
+        <CompanyLetterhead tenant={tenant} className="mb-3" />
 
-        <div className="mb-4 flex justify-between gap-6">
+        <div className="mb-3 flex justify-between gap-6">
           <div>
-            <p className="text-base font-bold">INVOICE</p>
+            <p className="text-lg font-bold">INVOICE</p>
             <p>No. Invoice : {invoice.noInvoice}</p>
             <p>Tanggal : {formatWibLong(invoice.tanggalInvoice)}</p>
             <p>No. PO : {invoice.noPo || "-"}</p>
@@ -99,7 +99,7 @@ export default async function PrintInvoicePage({ params }: { params: Promise<{ i
                 PPN {invoice.ppnRateApplied}% <span className="inline-block w-28">{formatRupiah(invoice.ppnAmount)}</span>
               </p>
             ) : null}
-            <p className="font-bold">
+            <p className="text-base font-bold">
               TOTAL <span className="inline-block w-28">{formatRupiah(invoice.grandTotal)}</span>
             </p>
             {invoice.jumlahTerbayar > 0 && invoice.statusPembayaran !== "LUNAS" ? (
@@ -107,7 +107,7 @@ export default async function PrintInvoicePage({ params }: { params: Promise<{ i
                 <p>
                   Terbayar <span className="inline-block w-28">{formatRupiah(invoice.jumlahTerbayar)}</span>
                 </p>
-                <p className="font-bold">
+                <p className="text-base font-bold">
                   SISA <span className="inline-block w-28">{formatRupiah(Math.max(0, Math.round(invoice.grandTotal) - Math.round(invoice.jumlahTerbayar)))}</span>
                 </p>
               </>
@@ -116,7 +116,7 @@ export default async function PrintInvoicePage({ params }: { params: Promise<{ i
               <p>
                 {tenant.kotaSurat}, {formatWibLong(invoice.tanggalInvoice)}
               </p>
-              <div className="h-16" />
+              <div className="h-12" />
               <p>( {tenant.invoiceSignatory} )</p>
             </div>
           </div>

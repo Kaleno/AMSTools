@@ -24,7 +24,7 @@ Seluruh aplikasi **di belakang login**. Tidak ada halaman operasional publik.
 - **Database**: **MySQL 8 / MariaDB** + Prisma (`provider = "mysql"`). Lokal = MySQL/MariaDB bawaan **Laragon**. Production = MySQL/MariaDB **Rumahweb**. Satu schema, beda `DATABASE_URL` di `.env`.
 - **Auth**: Custom JWT (`jose` + `bcryptjs`) — cukup untuk RBAC internal, tanpa NextAuth/OAuth.
 - **File**: folder disk `uploads/logos` & `uploads/proofs` **di luar** `public/` (bukti terima tidak boleh URL tebak-tebakan). Disajikan lewat route terautentikasi.
-- **Print**: browser `@media print` continuous form 9.5" × 11". Tidak ada layanan print server.
+- **Print**: browser `@media print` continuous form **A4** (210 × 297 mm, margin 10 mm). Tidak ada layanan print server.
 
 **Tidak dipakai:** SQLite, PostgreSQL, Vercel/serverless, S3, Redis, Docker wajib, NextAuth.
 
@@ -399,7 +399,7 @@ Filter: semua belum lunas / overdue / minggu ini. Selisih hari, PIC, telp, **Tan
 ## 6. Spesifikasi Cetak Continuous Form
 
 Halaman: `/print/invoice/[id]` dan `/print/surat-jalan/[id]`.  
-`print:hidden` untuk chrome app. Page size CSS: lebar **9.5in**, tinggi **11in** (satu lembar continuous). Foto Excel = peta field, bukan ukuran kertas.
+`print:hidden` untuk chrome app. Page size CSS: **A4** (210 × 297 mm), margin **10 mm**. Sheet memakai area cetak **190 × 277 mm** (A4 dikurangi margin) supaya browser mencetak pada 100% tanpa mengecilkan fit-to-page. Kertas: continuous form ukuran A4. Foto Excel = peta field, bukan ukuran kertas.
 
 ### Invoice
 - Kop: Nama PT, tagline, alamat, telp (logo opsional jika di-upload).
@@ -427,7 +427,7 @@ Halaman: `/print/invoice/[id]` dan `/print/surat-jalan/[id]`.
 ## 7. Keputusan terkunci
 
 - Foto = referensi layout/field, bukan spesifikasi kertas atau nomor.
-- Cetak **continuous form** 9.5" × 11".
+- Cetak **continuous form A4** (210 × 297 mm, margin 10 mm).
 - Nomor Invoice **dan** Surat Jalan: `AMS/CKR/2026/XI/2301` (prefix + tahun + bulan Romawi + DD + SEQ). Counter harian terpisah per jenis dokumen. Tidak ada sufiks `-2`.
 - Invoice selalu mencetak metode **Cash / Tempo**; Tempo wajib tampil tanggal jatuh tempo.
 - Header kolom harga **seragam**: `Harga / pcs`.
@@ -463,7 +463,7 @@ Aturan kunci §3.4. Tombol Tandai Lunas.
 ### Phase 4 — Surat Jalan + cetak continuous form
 Buat SJ dari invoice (sekaligus / sebagian, qty sisa). Nomor SJ format sama, counter terpisah.  
 Status invoice `BELUM_DIKIRIM` / `SEBAGIAN` / `TERKIRIM`. Upload bukti → `DITERIMA`.  
-Halaman print Invoice & SJ 9.5" × 11", field sesuai §6 (SJ tanpa harga; Tempo + jatuh tempo di invoice).  
+Halaman print Invoice & SJ **A4** (margin 10 mm), field sesuai §6 (SJ tanpa harga; Tempo + jatuh tempo di invoice).  
 **Selesai jika:** kirim sebagian 2 SJ akurat, preview print siap diuji di printer continuous.
 
 ### Phase 5 — Dashboard, laporan, PWA

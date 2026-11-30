@@ -21,12 +21,12 @@ export default async function PrintSuratJalanPage({ params }: { params: Promise<
   const batal = sj.statusPengiriman === "BATAL";
   const tenant = sj.tenant;
   const customer = sj.invoice.customer;
-  const rows = padRows(sj.items, 8);
+  const rows = padRows(sj.items, 6);
 
   return (
     <>
       <PrintToolbar backHref={`/surat-jalan/${sj.id}`} />
-      <article className="print-sheet relative border border-black bg-white p-6">
+      <article className="print-sheet relative border border-black bg-white p-5">
         {batal ? (
           <div className="sj-batal-stamp" aria-hidden="true">
             BATAL
@@ -36,7 +36,7 @@ export default async function PrintSuratJalanPage({ params }: { params: Promise<
 
         <div className="mb-3 flex justify-between gap-6">
           <div>
-            <p className="text-base font-bold">SURAT JALAN</p>
+            <p className="text-lg font-bold">SURAT JALAN</p>
             <p>No. Surat Jalan : {sj.noSuratJalan}</p>
             <p>Tanggal : {formatWibLong(sj.tanggalSuratJalan)}</p>
             <p>No. PO : {sj.noPo || "-"}</p>
@@ -86,12 +86,12 @@ export default async function PrintSuratJalanPage({ params }: { params: Promise<
         <div className="mt-10 flex justify-between px-6">
           <div className="w-40 text-center">
             <p>Diterima Oleh</p>
-            <div className="h-16" />
+            <div className="h-12" />
             <p className="border-t border-black pt-1">&nbsp;</p>
           </div>
           <div className="w-40 text-center">
             <p>Dibuat Oleh</p>
-            <div className="h-16" />
+            <div className="h-12" />
             <p className="border-t border-black pt-1">&nbsp;</p>
           </div>
         </div>

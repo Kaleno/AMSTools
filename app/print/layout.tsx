@@ -13,8 +13,8 @@ export default async function PrintLayout({ children }: { children: React.ReactN
   }
 
   return (
-    <div className="flex min-h-screen flex-col bg-slate-200 p-6 print:bg-white print:p-0">
-      <div className="mx-auto w-full max-w-[9.5in] flex-1">{children}</div>
+    <div className="flex min-h-screen flex-col bg-slate-200 p-6 print:h-auto print:min-h-0 print:bg-white print:p-0">
+      <div className="mx-auto w-full max-w-[190mm] flex-1">{children}</div>
       <Copyright className="no-print pt-4 text-center text-xs text-slate-500" />
     </div>
   );
