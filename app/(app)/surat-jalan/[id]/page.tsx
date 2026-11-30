@@ -8,8 +8,10 @@ import { detailActionPageClass } from "@/components/detail-action-bar";
 import { BackLink, MetaGrid, PageHeader, StatusRow, tableClass, tdClass, thClass, theadClass, trClass } from "@/components/ui";
 import { DocBadge } from "@/app/(app)/invoices/invoice-badges";
 import { StatusBadge } from "@/components/status-badge";
+import { PROOF_MAX_PHOTOS, proofMediaUrl } from "@/lib/proof-photo";
 import { SuratJalanDetailActions } from "./detail-actions";
 import { ProofForm } from "./proof-form";
+import { ProofGallery } from "./proof-gallery";
 
 export default async function SuratJalanDetailPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
@@ -18,6 +20,7 @@ export default async function SuratJalanDetailPage({ params }: { params: Promise
     where: { id, tenantId: current.tenant.id },
     include: {
       items: true,
+      photos: { orderBy: { createdAt: "asc" } },
       createdBy: true,
       batalBy: true,
       invoice: { include: { customer: true } },
@@ -28,7 +31,15 @@ export default async function SuratJalanDetailPage({ params }: { params: Promise
   const received = sj.statusPengiriman === "DITERIMA";
   const batal = sj.statusPengiriman === "BATAL";
   const invoiceVoid = sj.invoice.statusDokumen === "VOID";
-  const canCancel = current.user.role === "OWNER" && !batal && !received && !sj.buktiTerimaUrl;
+  const photoCount = sj.photos.length;
+  const hasProof = photoCount > 0 || Boolean(sj.buktiTerimaUrl);
+  const canCancel = current.user.role === "OWNER" && !batal && !received && !hasProof;
+  const photos = sj.photos.map((photo, index) => ({
+    id: photo.id,
+    src: proofMediaUrl(photo.path, { version: photo.createdAt.getTime() }),
+    downloadHref: proofMediaUrl(photo.path, { download: true }),
+    label: `Bukti ${index + 1}`,
+  }));
   const meta = [
     { label: "Tanggal", value: formatWibLong(sj.tanggalSuratJalan) },
     { label: "No. PO", value: sj.noPo || "—" },
@@ -93,31 +104,39 @@ export default async function SuratJalanDetailPage({ params }: { params: Promise
 
       <div className="flex flex-col gap-5">
       <section className="panel order-1 p-4 lg:order-2 lg:p-5">
-        <h2 className="text-sm font-semibold text-slate-900">{received ? "Foto bukti" : "Bukti terima"}</h2>
+        <div className="flex items-center justify-between gap-3">
+          <h2 className="text-sm font-semibold text-slate-900">{received ? "Foto bukti" : "Bukti terima"}</h2>
+          <StatusBadge tone={photoCount >= PROOF_MAX_PHOTOS ? "amber" : "slate"}>
+            <span title={`${photoCount} dari ${PROOF_MAX_PHOTOS} foto`}>
+              {photoCount}/{PROOF_MAX_PHOTOS}
+            </span>
+          </StatusBadge>
+        </div>
         <p className="mt-1 text-sm leading-relaxed text-slate-500">
           {batal
             ? "Surat jalan ini dibatalkan. Bukti terima tidak bisa diunggah."
             : invoiceVoid
               ? "Invoice ini sudah dibatalkan. Bukti terima tidak bisa diunggah."
               : received
-                ? "Foto tanda terima yang sudah diunggah."
-                : "Ambil foto surat jalan yang sudah ditandatangani penerima."}
+                ? "Foto tanda terima. Satu surat jalan menyimpan sampai 5 foto."
+                : "Ambil foto surat jalan yang sudah ditandatangani penerima. Maksimal 5 foto."}
         </p>
-        {sj.buktiTerimaUrl ? (
-          // eslint-disable-next-line @next/next/no-img-element
-          <img
-            src={`/api/media/${sj.buktiTerimaUrl}?v=${sj.updatedAt.getTime()}`}
-            alt="Bukti terima"
-            className="mt-4 max-h-96 w-full rounded-lg border border-slate-200 object-contain"
-          />
+        {photos.length > 0 ? (
+          <div className="mt-4">
+            <ProofGallery photos={photos} />
+          </div>
         ) : null}
         {batal || invoiceVoid ? (
           <p className="mt-4 rounded-lg bg-amber-50 px-3 py-2 text-sm leading-relaxed text-amber-800">
             {batal ? "Unggah bukti dimatikan karena surat jalan sudah batal." : "Unggah bukti dimatikan karena invoice sudah batal."}
           </p>
+        ) : photoCount >= PROOF_MAX_PHOTOS ? (
+          <p className="mt-4 rounded-lg bg-amber-50 px-3 py-2 text-sm leading-relaxed text-amber-800">
+            Sudah {PROOF_MAX_PHOTOS}/{PROOF_MAX_PHOTOS} foto. Hapus satu foto untuk menambah lagi.
+          </p>
         ) : (
           <div className="mt-4">
-            <ProofForm suratJalanId={sj.id} replace={Boolean(sj.buktiTerimaUrl)} />
+            <ProofForm suratJalanId={sj.id} hasPhotos={received || photoCount > 0} />
           </div>
         )}
       </section>
