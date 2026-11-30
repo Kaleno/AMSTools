@@ -16,6 +16,22 @@ export const actionMenuDangerClass =
 const triggerClass =
   "relative z-50 inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-700 shadow-sm transition hover:bg-slate-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-steel/30";
 
+const tabStopSelector =
+  'a[href], button:not([disabled]), input:not([disabled]):not([type="hidden"]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
+
+function nextTabStop(trigger: HTMLElement, menu: HTMLElement): HTMLElement | null {
+  const stops = Array.from(document.querySelectorAll<HTMLElement>(tabStopSelector)).filter((el) => {
+    if (menu.contains(el) || el.tabIndex < 0) return false;
+    if (el.closest("[hidden]")) return false;
+    if (el.getAttribute("aria-hidden") === "true") return false;
+    const style = window.getComputedStyle(el);
+    return style.display !== "none" && style.visibility !== "hidden";
+  });
+  const index = stops.indexOf(trigger);
+  if (index < 0) return null;
+  return stops[index + 1] ?? null;
+}
+
 type MenuCoords = {
   right: number;
   width: number;
@@ -100,11 +116,46 @@ export function ActionMenu({
   useEffect(() => {
     if (!open) return;
     function onKey(event: KeyboardEvent) {
-      if (event.key !== "Escape") return;
+      if (event.key === "Escape") {
+        event.preventDefault();
+        setOpen(false);
+        setCoords(null);
+        buttonRef.current?.focus();
+        return;
+      }
+      if (event.key !== "Tab") return;
+      const trigger = buttonRef.current;
+      const menu = menuRef.current;
+      if (!trigger || !menu || menu.hasAttribute("hidden")) return;
+      const items = Array.from(menu.querySelectorAll<HTMLElement>('[role="menuitem"]'));
+      const active = document.activeElement;
+      const onTrigger = active === trigger;
+      const itemIndex = items.findIndex((item) => item === active);
+      if (!onTrigger && itemIndex < 0) return;
+
+      if (onTrigger && event.shiftKey) {
+        setOpen(false);
+        setCoords(null);
+        return;
+      }
+      if (onTrigger) {
+        if (items.length === 0) return;
+        event.preventDefault();
+        items[0]?.focus();
+        return;
+      }
+
+      const leavingForward = !event.shiftKey && itemIndex === items.length - 1;
+      const leavingBackward = event.shiftKey && itemIndex === 0;
+      if (!leavingForward && !leavingBackward) return;
       event.preventDefault();
       setOpen(false);
       setCoords(null);
-      buttonRef.current?.focus();
+      if (leavingBackward) {
+        trigger.focus();
+        return;
+      }
+      (nextTabStop(trigger, menu) ?? trigger).focus();
     }
     document.addEventListener("keydown", onKey);
     return () => document.removeEventListener("keydown", onKey);
@@ -204,10 +255,6 @@ export function ActionMenu({
           if ((event.key === "Enter" || event.key === " ") && !open) {
             focusEdge.current = "first";
             fromKeyboard.current = true;
-          }
-          if (event.key === "Tab" && visible) {
-            event.preventDefault();
-            focusMenuItem(event.shiftKey ? "last" : "first");
           }
         }}
       >
