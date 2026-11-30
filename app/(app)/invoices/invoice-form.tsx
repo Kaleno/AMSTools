@@ -641,7 +641,7 @@ function MoneyField({
   onChange: (value: number) => void;
   readOnly?: boolean;
 }) {
-  const shown = value ? `Rp ${new Intl.NumberFormat("id-ID").format(value)}` : "";
+  const shown = value ? formatRupiah(value) : "";
   return (
     <input
       inputMode="numeric"
