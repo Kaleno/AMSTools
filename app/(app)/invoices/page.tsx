@@ -141,11 +141,11 @@ export default async function InvoicesPage({
             <TableWrap>
               <table className="w-full table-fixed border-collapse text-left">
                 <colgroup>
-                  <col className="w-[23%]" />
-                  <col className="w-[10%]" />
-                  <col className="w-[15%]" />
-                  <col className="w-[17%]" />
-                  <col className="w-[11%]" />
+                  <col className="w-[20%]" />
+                  <col className="w-[9%]" />
+                  <col className="w-[13%]" />
+                  <col className="w-[16%]" />
+                  <col className="w-[18%]" />
                   <col className="w-[12%]" />
                   <col className="w-[12%]" />
                 </colgroup>
@@ -189,10 +189,12 @@ export default async function InvoicesPage({
                       <td className={`${listCellClass} whitespace-nowrap tabular-nums`} title={formatWibLong(invoice.tanggalInvoice)}>
                         {formatWibLong(invoice.tanggalInvoice)}
                       </td>
-                      <td className={listMoneyClass}>
+                      <td className={listMoneyClass} title={formatRupiah(invoice.grandTotal)}>
                         <p>{formatRupiah(invoice.grandTotal)}</p>
                         {invoice.statusPembayaran === "SEBAGIAN" ? (
-                          <p className="text-[11px] font-normal text-slate-500">Sisa {formatRupiah(sisaTagihan(invoice))}</p>
+                          <p className="whitespace-normal text-[11px] font-normal text-slate-500">
+                            Sisa {formatRupiah(sisaTagihan(invoice))}
+                          </p>
                         ) : null}
                       </td>
                       <td className={`${listCellClass} whitespace-nowrap`}>
