@@ -9,6 +9,16 @@ export function LogoutButton({ className }: { className?: string }) {
 
   async function logout() {
     setPending(true);
+    if ("serviceWorker" in navigator) {
+      const message = { type: "LOGOUT" };
+      navigator.serviceWorker.controller?.postMessage(message);
+      try {
+        const registration = await navigator.serviceWorker.getRegistration();
+        registration?.active?.postMessage(message);
+      } catch {
+        /* the logout response still sends Clear-Site-Data */
+      }
+    }
     await fetch("/api/auth/logout", { method: "POST" });
     router.replace("/login");
     router.refresh();
