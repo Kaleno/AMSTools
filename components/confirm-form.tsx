@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { createPortal } from "react-dom";
 import { useRouter } from "next/navigation";
 import { dangerButtonClass, ErrorText, secondaryButtonClass, successButtonClass, Toast } from "@/components/ui";
 
@@ -13,6 +14,7 @@ export function ConfirmForm({
   tone = "danger",
   triggerClassName,
   successMessage,
+  menuItem = false,
 }: {
   action: () => Promise<void | { error?: string | null }> | void | { error?: string | null };
   title: string;
@@ -22,6 +24,7 @@ export function ConfirmForm({
   tone?: "danger" | "success";
   triggerClassName: string;
   successMessage?: string;
+  menuItem?: boolean;
 }) {
   const router = useRouter();
   const [open, setOpen] = useState(false);
@@ -46,19 +49,7 @@ export function ConfirmForm({
 
   const confirmClass = tone === "success" ? successButtonClass : dangerButtonClass;
 
-  return (
-    <>
-      <button
-        type="button"
-        className={triggerClassName}
-        onClick={(event) => {
-          event.stopPropagation();
-          setOpen(true);
-        }}
-      >
-        {triggerLabel}
-      </button>
-      {open ? (
+  const dialog = open ? (
         <div className="fixed inset-0 z-[60] flex items-center justify-center p-4">
           <button type="button" aria-label="Tutup" className="absolute inset-0 bg-slate-900/40" onClick={() => setOpen(false)} />
           <div role="dialog" aria-modal="true" className="relative w-full max-w-sm rounded-xl bg-white p-5 shadow-xl">
@@ -99,8 +90,23 @@ export function ConfirmForm({
             </div>
           </div>
         </div>
-      ) : null}
-      {toast ? <Toast message={toast} /> : null}
+  ) : null;
+
+  return (
+    <>
+      <button
+        type="button"
+        role={menuItem ? "menuitem" : undefined}
+        className={triggerClassName}
+        onClick={(event) => {
+          event.stopPropagation();
+          setOpen(true);
+        }}
+      >
+        {triggerLabel}
+      </button>
+      {dialog ? createPortal(dialog, document.body) : null}
+      {toast ? createPortal(<Toast message={toast} />, document.body) : null}
     </>
   );
 }

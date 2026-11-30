@@ -1,13 +1,15 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { createPortal } from "react-dom";
 import { useRouter } from "next/navigation";
 import { recordPayment, voidInvoice } from "./actions";
+import { actionMenuDangerClass, actionMenuItemClass } from "@/components/action-menu";
 import { ConfirmForm } from "@/components/confirm-form";
 import { dangerButtonClass, ErrorText, inputClass, secondaryButtonClass, successButtonClass, Toast } from "@/components/ui";
 import { formatRupiah } from "@/lib/format";
 
-export function VoidButton({ id }: { id: string }) {
+export function VoidButton({ id, menuItem = false }: { id: string; menuItem?: boolean }) {
   return (
     <ConfirmForm
       action={voidInvoice.bind(null, id)}
@@ -16,7 +18,8 @@ export function VoidButton({ id }: { id: string }) {
       confirmLabel="Batalkan"
       triggerLabel="Batalkan"
       tone="danger"
-      triggerClassName={dangerButtonClass}
+      triggerClassName={menuItem ? actionMenuDangerClass : dangerButtonClass}
+      menuItem={menuItem}
       successMessage="Invoice dibatalkan."
     />
   );
@@ -29,6 +32,7 @@ export function RecordPaymentButton({
   emphasis = "primary",
   compact,
   fullWidth,
+  menuItem = false,
 }: {
   id: string;
   remaining: number;
@@ -36,6 +40,7 @@ export function RecordPaymentButton({
   emphasis?: "primary" | "secondary";
   compact?: boolean;
   fullWidth?: boolean;
+  menuItem?: boolean;
 }) {
   const router = useRouter();
   const [open, setOpen] = useState(false);
@@ -65,25 +70,15 @@ export function RecordPaymentButton({
   const parsed = digits ? Number(digits) : 0;
   const shown = parsed ? `Rp ${new Intl.NumberFormat("id-ID").format(parsed)}` : "";
   const baseClass = emphasis === "secondary" ? secondaryButtonClass : successButtonClass;
-  const triggerClassName = fullWidth ? `${baseClass} w-full` : compact ? `${baseClass} px-3 py-1.5 text-xs` : baseClass;
+  const triggerClassName = menuItem
+    ? actionMenuItemClass
+    : fullWidth
+      ? `${baseClass} w-full`
+      : compact
+        ? `${baseClass} px-3 py-1.5 text-xs`
+        : baseClass;
 
-  return (
-    <>
-      <button
-        type="button"
-        className={triggerClassName}
-        onClick={(event) => {
-          event.stopPropagation();
-          setAmount("");
-          setTanggal(today);
-          setCatatan("");
-          setError(null);
-          setOpen(true);
-        }}
-      >
-        Catat pembayaran
-      </button>
-      {open ? (
+  const dialog = open ? (
         <div className="fixed inset-0 z-[60] flex items-center justify-center p-4">
           <button type="button" aria-label="Tutup" className="absolute inset-0 bg-slate-900/40" onClick={() => setOpen(false)} />
           <div role="dialog" aria-modal="true" className="relative w-full max-w-sm rounded-xl bg-white p-5 shadow-xl">
@@ -161,8 +156,27 @@ export function RecordPaymentButton({
             </div>
           </div>
         </div>
-      ) : null}
-      {toast ? <Toast message={toast} /> : null}
+  ) : null;
+
+  return (
+    <>
+      <button
+        type="button"
+        role={menuItem ? "menuitem" : undefined}
+        className={triggerClassName}
+        onClick={(event) => {
+          event.stopPropagation();
+          setAmount("");
+          setTanggal(today);
+          setCatatan("");
+          setError(null);
+          setOpen(true);
+        }}
+      >
+        Catat pembayaran
+      </button>
+      {dialog ? createPortal(dialog, document.body) : null}
+      {toast ? createPortal(<Toast message={toast} />, document.body) : null}
     </>
   );
 }

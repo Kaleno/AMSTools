@@ -48,8 +48,8 @@ export function PageHeader({
   return (
     <div className="mb-5 flex flex-wrap items-start justify-between gap-3">
       <div className={showOnMobile ? "min-w-0" : "hidden min-w-0 lg:block"}>
-        <h1 className="text-xl font-semibold tracking-tight text-slate-900">{title}</h1>
-        {description ? <p className="mt-1 max-w-2xl text-sm leading-relaxed text-slate-500">{description}</p> : null}
+        <h1 className="break-words text-xl font-semibold tracking-tight text-slate-900">{title}</h1>
+        {description ? <p className="mt-1 max-w-2xl break-words text-sm leading-relaxed text-slate-500">{description}</p> : null}
       </div>
       {action ? <div className="flex flex-wrap items-center gap-2">{action}</div> : null}
     </div>
@@ -130,6 +130,10 @@ export function ErrorText({ message }: { message?: string | null }) {
       {message}
     </p>
   );
+}
+
+export function StatusRow({ children }: { children: React.ReactNode }) {
+  return <div className="flex flex-wrap gap-1.5">{children}</div>;
 }
 
 export function Badge({ active }: { active: boolean }) {

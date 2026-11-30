@@ -3,9 +3,11 @@ import { notFound } from "next/navigation";
 import { prisma } from "@/lib/prisma";
 import { requirePermission } from "@/lib/current-user";
 import { formatWibLong } from "@/lib/datetime";
-import { BackLink, MetaGrid, PageHeader, SecondaryLink, tableClass, tdClass, thClass, theadClass, trClass } from "@/components/ui";
+import { CustomerBlock } from "@/components/customer-block";
+import { detailActionPageClass } from "@/components/detail-action-bar";
+import { BackLink, MetaGrid, PageHeader, StatusRow, tableClass, tdClass, thClass, theadClass, trClass } from "@/components/ui";
 import { DocBadge } from "@/app/(app)/invoices/invoice-badges";
-import { CancelSuratJalanButton } from "./cancel-button";
+import { SuratJalanDetailActions } from "./detail-actions";
 import { ProofForm } from "./proof-form";
 
 export default async function SuratJalanDetailPage({ params }: { params: Promise<{ id: string }> }) {
@@ -30,7 +32,14 @@ export default async function SuratJalanDetailPage({ params }: { params: Promise
     { label: "Tanggal", value: formatWibLong(sj.tanggalSuratJalan) },
     { label: "No. PO", value: sj.noPo || "—" },
     { label: "Dibuat oleh", value: sj.createdBy.name },
-    { label: "Invoice", value: sj.invoice.noInvoice },
+    {
+      label: "Invoice",
+      value: (
+        <Link href={`/invoices/${sj.invoiceId}`} className="break-all text-steel hover:text-steel-dark">
+          {sj.invoice.noInvoice}
+        </Link>
+      ),
+    },
   ];
   if (sj.tanggalDiterima) {
     meta.push({ label: "Diterima", value: formatWibLong(sj.tanggalDiterima) });
@@ -42,38 +51,37 @@ export default async function SuratJalanDetailPage({ params }: { params: Promise
     });
   }
 
+  const detailActions = (place: "header" | "sticky") => (
+    <SuratJalanDetailActions place={place} suratJalanId={sj.id} invoiceId={sj.invoiceId} canCancel={canCancel} />
+  );
+
   return (
-    <div className="space-y-5 pb-24 lg:pb-0">
-      <div>
+    <div className={detailActionPageClass}>
+      {detailActions("sticky")}
+      <div className="min-w-0">
         <BackLink href="/surat-jalan">Surat Jalan</BackLink>
         <PageHeader
           showOnMobile
           title={sj.noSuratJalan}
-          description={`${sj.invoice.customer.namaPt} · Invoice ${sj.invoice.noInvoice}`}
-          action={
-            <>
-              {canCancel ? <CancelSuratJalanButton id={sj.id} /> : null}
-              <SecondaryLink href={`/print/surat-jalan/${sj.id}`}>Cetak</SecondaryLink>
-              <SecondaryLink href={`/invoices/${sj.invoiceId}`}>Lihat invoice</SecondaryLink>
-            </>
-          }
+          description={sj.invoice.customer.namaPt}
+          action={detailActions("header")}
         />
-        <div className="flex flex-wrap gap-1.5">
+        <StatusRow>
           {invoiceVoid ? <DocBadge status="VOID" /> : null}
           <span
             className={
               batal
-                ? "inline-flex rounded-full bg-rose-50 px-2 py-0.5 text-xs font-medium text-rose-700 ring-1 ring-inset ring-rose-600/15"
+                ? "inline-flex whitespace-nowrap rounded-full bg-rose-50 px-2 py-0.5 text-xs font-medium text-rose-700 ring-1 ring-inset ring-rose-600/15"
                 : received
-                  ? "inline-flex rounded-full bg-emerald-50 px-2 py-0.5 text-xs font-medium text-emerald-700 ring-1 ring-inset ring-emerald-600/15"
+                  ? "inline-flex whitespace-nowrap rounded-full bg-emerald-50 px-2 py-0.5 text-xs font-medium text-emerald-700 ring-1 ring-inset ring-emerald-600/15"
                   : invoiceVoid
-                    ? "inline-flex rounded-full bg-slate-100 px-2 py-0.5 text-xs font-medium text-slate-600 ring-1 ring-inset ring-slate-500/10"
-                    : "inline-flex rounded-full bg-amber-50 px-2 py-0.5 text-xs font-medium text-amber-800 ring-1 ring-inset ring-amber-600/15"
+                    ? "inline-flex whitespace-nowrap rounded-full bg-slate-100 px-2 py-0.5 text-xs font-medium text-slate-600 ring-1 ring-inset ring-slate-500/10"
+                    : "inline-flex whitespace-nowrap rounded-full bg-amber-50 px-2 py-0.5 text-xs font-medium text-amber-800 ring-1 ring-inset ring-amber-600/15"
             }
           >
             {batal ? "Batal" : received ? "Diterima" : invoiceVoid ? "Dikirim · invoice batal" : "Dikirim · menunggu bukti"}
           </span>
-        </div>
+        </StatusRow>
         {batal ? (
           <p className="mt-3 max-w-2xl text-sm leading-relaxed text-slate-600">
             <span className="font-medium text-slate-800">Alasan. </span>
@@ -81,6 +89,14 @@ export default async function SuratJalanDetailPage({ params }: { params: Promise
           </p>
         ) : null}
       </div>
+
+      <CustomerBlock
+        title="Tujuan"
+        name={sj.invoice.customer.namaPt}
+        pic={sj.invoice.customer.picName}
+        phone={sj.invoice.customer.noTelp}
+        address={sj.invoice.customer.alamatPengiriman}
+      />
 
       <MetaGrid items={meta} />
 
@@ -153,10 +169,6 @@ export default async function SuratJalanDetailPage({ params }: { params: Promise
         </div>
       </div>
       </div>
-
-      <Link href={`/invoices/${sj.invoiceId}`} className="inline-block text-sm font-medium text-steel hover:text-steel-dark">
-        Buka invoice terkait
-      </Link>
     </div>
   );
 }

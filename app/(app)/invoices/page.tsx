@@ -8,10 +8,19 @@ import { formatWibLong } from "@/lib/datetime";
 import { FilterTabs } from "@/components/filter-tabs";
 import { SearchField } from "@/components/search-field";
 import { ClickableRow } from "@/components/clickable-row";
-import { EmptyState, ListSummary, PageHeader, PrimaryLink, TableWrap, moneyClass, tableClass, tdClass, thClass, theadClass } from "@/components/ui";
+import { EmptyState, ListSummary, PageHeader, PrimaryLink, TableWrap } from "@/components/ui";
 import { ListPager } from "@/components/list-pager";
 import { pageWindow } from "@/lib/pagination";
-import { DocBadge, PaymentBadge, ShipBadge } from "./invoice-badges";
+import { ListPayBadge, ListShipBadge } from "./invoice-badges";
+
+const listHeadClass =
+  "whitespace-nowrap bg-slate-50 px-1.5 py-2 text-left text-[11px] font-semibold uppercase tracking-wide text-slate-500 xl:px-2";
+const listHeadRightClass =
+  "whitespace-nowrap bg-slate-50 px-1.5 py-2 text-right text-[11px] font-semibold uppercase tracking-wide text-slate-500 xl:px-2";
+const listCellClass =
+  "overflow-hidden px-1.5 py-2 align-middle text-[12px] leading-tight text-slate-700 xl:px-2 xl:text-[13px]";
+const listMoneyClass =
+  "overflow-hidden whitespace-nowrap px-1.5 py-2 text-right text-[12px] font-semibold tabular-nums leading-tight text-slate-900 xl:px-2 xl:text-[13px]";
 
 export default async function InvoicesPage({
   searchParams,
@@ -120,11 +129,14 @@ export default async function InvoicesPage({
           </ListSummary>
           <div className="space-y-2 md:hidden">
             {invoices.map((invoice) => (
-              <Link key={invoice.id} href={`/invoices/${invoice.id}`} className="panel block p-4">
+              <Link key={invoice.id} href={`/invoices/${invoice.id}`} className="panel block min-w-0 p-4">
                 <div className="flex items-start justify-between gap-3">
-                  <div>
-                    <p className="font-semibold text-slate-900">{invoice.noInvoice}</p>
-                    <p className="text-sm text-slate-600">{invoice.customer.namaPt}</p>
+                  <div className="min-w-0">
+                    <p className="truncate font-semibold text-slate-900">{invoice.noInvoice}</p>
+                    <p className="truncate whitespace-nowrap text-xs text-slate-500">
+                      {invoice.noPo ? invoice.noPo : <span className="text-slate-400">—</span>}
+                    </p>
+                    <p className="truncate text-sm text-slate-600">{invoice.customer.namaPt}</p>
                     <p className="mt-1 text-xs text-slate-500">{formatWibLong(invoice.tanggalInvoice)}</p>
                   </div>
                   <div className="text-right">
@@ -134,49 +146,82 @@ export default async function InvoicesPage({
                     ) : null}
                   </div>
                 </div>
-                <div className="mt-3 flex flex-wrap gap-1">
-                  <DocBadge status={invoice.statusDokumen} />
-                  <PaymentBadge metode={invoice.metodePembayaran} status={invoice.statusPembayaran} />
-                  {invoice.statusDokumen !== "VOID" ? <ShipBadge status={invoice.statusPengiriman} /> : null}
+                <div className="mt-3 flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1">
+                  <span className="inline-flex items-center gap-1 whitespace-nowrap">
+                    <span className="text-[11px] text-slate-400">Bayar:</span>
+                    <ListPayBadge dokumen={invoice.statusDokumen} status={invoice.statusPembayaran} />
+                  </span>
+                  <span className="inline-flex items-center gap-1 whitespace-nowrap">
+                    <span className="text-[11px] text-slate-400">Kirim:</span>
+                    <ListShipBadge dokumen={invoice.statusDokumen} status={invoice.statusPengiriman} />
+                  </span>
                 </div>
               </Link>
             ))}
           </div>
           <div className="hidden md:block">
             <TableWrap>
-              <table className={tableClass}>
-                <thead className={theadClass}>
+              <table className="w-full table-fixed border-collapse text-left">
+                <colgroup>
+                  <col className="w-[23%]" />
+                  <col className="w-[10%]" />
+                  <col className="w-[15%]" />
+                  <col className="w-[17%]" />
+                  <col className="w-[11%]" />
+                  <col className="w-[12%]" />
+                  <col className="w-[12%]" />
+                </colgroup>
+                <thead>
                   <tr>
-                    <th className={thClass}>Nomor</th>
-                    <th className={thClass}>Customer</th>
-                    <th className={thClass}>Tanggal</th>
-                    <th className={`${thClass} text-right`}>Total</th>
-                    <th className={thClass}>Status</th>
+                    <th className={listHeadClass}>No. Inv</th>
+                    <th className={listHeadClass}>No. PO</th>
+                    <th className={listHeadClass}>Customer</th>
+                    <th className={listHeadClass}>Tanggal</th>
+                    <th className={listHeadRightClass}>Total</th>
+                    <th className={listHeadClass}>Bayar</th>
+                    <th className={listHeadClass}>Kirim</th>
                   </tr>
                 </thead>
                 <tbody>
                   {invoices.map((invoice) => (
                     <ClickableRow key={invoice.id} href={`/invoices/${invoice.id}`}>
-                      <td className={tdClass}>
-                        <Link href={`/invoices/${invoice.id}`} className="font-semibold text-steel hover:text-steel-dark">
+                      <td className={`${listCellClass} whitespace-nowrap`}>
+                        <Link
+                          href={`/invoices/${invoice.id}`}
+                          title={invoice.noInvoice}
+                          className="block truncate font-semibold tabular-nums text-steel hover:text-steel-dark"
+                        >
                           {invoice.noInvoice}
                         </Link>
-                        {invoice.noPo ? <p className="text-xs text-slate-500">PO {invoice.noPo}</p> : null}
                       </td>
-                      <td className={tdClass}>{invoice.customer.namaPt}</td>
-                      <td className={tdClass}>{formatWibLong(invoice.tanggalInvoice)}</td>
-                      <td className={moneyClass}>
+                      <td className={`${listCellClass} whitespace-nowrap`}>
+                        {invoice.noPo ? (
+                          <span className="inline-block max-w-[7.5rem] truncate align-bottom" title={invoice.noPo}>
+                            {invoice.noPo}
+                          </span>
+                        ) : (
+                          <span className="text-slate-400">—</span>
+                        )}
+                      </td>
+                      <td className={listCellClass}>
+                        <p className="truncate" title={invoice.customer.namaPt}>
+                          {invoice.customer.namaPt}
+                        </p>
+                      </td>
+                      <td className={`${listCellClass} whitespace-nowrap tabular-nums`} title={formatWibLong(invoice.tanggalInvoice)}>
+                        {formatWibLong(invoice.tanggalInvoice)}
+                      </td>
+                      <td className={listMoneyClass}>
                         <p>{formatRupiah(invoice.grandTotal)}</p>
                         {invoice.statusPembayaran === "SEBAGIAN" ? (
-                          <p className="text-xs font-normal text-slate-500">Sisa {formatRupiah(sisaTagihan(invoice))}</p>
+                          <p className="text-[11px] font-normal text-slate-500">Sisa {formatRupiah(sisaTagihan(invoice))}</p>
                         ) : null}
                       </td>
-                      <td className={tdClass}>
-                        <div className="flex flex-wrap gap-1">
-                          <DocBadge status={invoice.statusDokumen} />
-                          <PaymentBadge metode={invoice.metodePembayaran} status={invoice.statusPembayaran} />
-                          {invoice.statusDokumen !== "VOID" ? <ShipBadge status={invoice.statusPengiriman} /> : null}
-                        </div>
+                      <td className={`${listCellClass} whitespace-nowrap`}>
+                        <ListPayBadge dokumen={invoice.statusDokumen} status={invoice.statusPembayaran} />
+                      </td>
+                      <td className={`${listCellClass} whitespace-nowrap`}>
+                        <ListShipBadge dokumen={invoice.statusDokumen} status={invoice.statusPengiriman} />
                       </td>
                     </ClickableRow>
                   ))}
