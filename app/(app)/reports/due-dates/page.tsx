@@ -9,7 +9,7 @@ import { queryReceivableTotals } from "@/lib/receivable-total";
 import { pageWindow } from "@/lib/pagination";
 import { FilterTabs } from "@/components/filter-tabs";
 import { ClickableRow } from "@/components/clickable-row";
-import { CallLink } from "@/components/call-link";
+import { WhatsAppLink } from "@/components/whatsapp-link";
 import { ListPager } from "@/components/list-pager";
 import { EmptyState, ListSummary, PageHeader, TableWrap, moneyClass, secondaryButtonClass, tableClass, tdClass, thClass, theadClass } from "@/components/ui";
 import { RecordPaymentButton } from "../../invoices/invoice-actions";
@@ -87,7 +87,7 @@ export default async function DueDatesPage({
                     <DueLabel days={days} />
                   </Link>
                   <p className="text-sm font-semibold tabular-nums">{formatRupiah(sisa)}</p>
-                  <CallLink phone={invoice.customer.noTelp} pic={invoice.customer.picName} compact />
+                  <WhatsAppLink phone={invoice.customer.noTelp} pic={invoice.customer.picName} compact />
                 </div>
               );
             })}
@@ -119,7 +119,7 @@ export default async function DueDatesPage({
                         </td>
                         <td className={tdClass}>
                           <p>{invoice.customer.namaPt}</p>
-                          <CallLink phone={invoice.customer.noTelp} pic={invoice.customer.picName} />
+                          <WhatsAppLink phone={invoice.customer.noTelp} pic={invoice.customer.picName} />
                         </td>
                         <td className={tdClass}>{invoice.tanggalJatuhTempo ? formatWibLong(invoice.tanggalJatuhTempo) : "—"}</td>
                         <td className={tdClass}>

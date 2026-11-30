@@ -7,7 +7,7 @@ import { formatRupiah } from "@/lib/format";
 import { OPEN_PAYMENT_STATUSES, sisaTagihan } from "@/lib/payment";
 import { queryReceivableTotals } from "@/lib/receivable-total";
 import { addWibDays, daysDiffWib, parseWibDate, wibDateString, wibMonthRange } from "@/lib/datetime";
-import { CallLink } from "@/components/call-link";
+import { WhatsAppLink } from "@/components/whatsapp-link";
 import { PageHeader, PrimaryLink } from "@/components/ui";
 import { PaymentBadge } from "../invoices/invoice-badges";
 
@@ -257,7 +257,7 @@ export default async function DashboardPage() {
                         {overdue ? "Lewat" : "Tempo"}
                       </p>
                     </div>
-                    <CallLink phone={invoice.customer.noTelp} pic={invoice.customer.picName} compact />
+                    <WhatsAppLink phone={invoice.customer.noTelp} pic={invoice.customer.picName} compact />
                   </li>
                 );
               })}
