@@ -1,4 +1,4 @@
-import { docBadgeLabel, paymentBadgeLabel, shipBadgeLabel } from "@/lib/invoice-status-label";
+import { docBadgeLabel, listPaymentLabel, listShipLabel, paymentBadgeLabel, shipBadgeLabel } from "@/lib/invoice-status-label";
 
 function Pill({ tone, children }: { tone: "green" | "amber" | "slate" | "steel"; children: React.ReactNode }) {
   const tones = {
@@ -32,27 +32,17 @@ export function ShipBadge({ status }: { status: string }) {
   return <Pill tone="slate">{label}</Pill>;
 }
 
-export function InvoiceTableStatus({
-  dokumen,
-  metode,
-  pembayaran,
-  pengiriman,
-}: {
-  dokumen: string;
-  metode: string;
-  pembayaran: string;
-  pengiriman: string;
-}) {
-  const voided = dokumen === "VOID";
-  return (
-    <div className="flex flex-col items-start gap-1 xl:flex-row xl:flex-wrap xl:items-center">
-      <div className="flex flex-nowrap items-center gap-1">
-        {voided ? <DocBadge status={dokumen} /> : <span className="hidden xl:contents"><DocBadge status={dokumen} /></span>}
-        <PaymentBadge metode={metode} status={pembayaran} />
-      </div>
-      {voided ? null : <ShipBadge status={pengiriman} />}
-    </div>
-  );
+export function ListPayBadge({ dokumen, status }: { dokumen: string; status: string }) {
+  if (dokumen === "VOID") return <Pill tone="slate">Batal</Pill>;
+  const label = listPaymentLabel(status);
+  return <Pill tone={status === "LUNAS" ? "green" : "amber"}>{label}</Pill>;
+}
+
+export function ListShipBadge({ dokumen, status }: { dokumen: string; status: string }) {
+  if (dokumen === "VOID") return <span className="text-xs text-slate-400">—</span>;
+  const label = listShipLabel(status);
+  const tone = status === "TERKIRIM" ? "steel" : status === "SEBAGIAN" ? "amber" : "slate";
+  return <Pill tone={tone}>{label}</Pill>;
 }
 
 export function ItemShipBadge({ status }: { status: "BELUM" | "PROSES" | "SELESAI" }) {

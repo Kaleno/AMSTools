@@ -14,3 +14,15 @@ export function shipBadgeLabel(status: string) {
   if (status === "SEBAGIAN") return "Kirim sebagian";
   return "Belum dikirim";
 }
+
+export function listPaymentLabel(status: string) {
+  if (status === "LUNAS") return "Lunas";
+  if (status === "SEBAGIAN") return "Sebagian";
+  return "Belum";
+}
+
+export function listShipLabel(status: string) {
+  if (status === "TERKIRIM") return "Terkirim";
+  if (status === "SEBAGIAN") return "Sebagian";
+  return "Belum";
+}

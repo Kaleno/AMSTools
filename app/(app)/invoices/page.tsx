@@ -11,7 +11,7 @@ import { ClickableRow } from "@/components/clickable-row";
 import { EmptyState, ListSummary, PageHeader, PrimaryLink, TableWrap } from "@/components/ui";
 import { ListPager } from "@/components/list-pager";
 import { pageWindow } from "@/lib/pagination";
-import { DocBadge, InvoiceTableStatus, PaymentBadge, ShipBadge } from "./invoice-badges";
+import { ListPayBadge, ListShipBadge } from "./invoice-badges";
 
 const listHeadClass =
   "whitespace-nowrap bg-slate-50 px-1.5 py-2 text-left text-[11px] font-semibold uppercase tracking-wide text-slate-500 xl:px-2";
@@ -146,10 +146,15 @@ export default async function InvoicesPage({
                     ) : null}
                   </div>
                 </div>
-                <div className="mt-3 flex flex-wrap gap-1">
-                  <DocBadge status={invoice.statusDokumen} />
-                  <PaymentBadge metode={invoice.metodePembayaran} status={invoice.statusPembayaran} />
-                  {invoice.statusDokumen !== "VOID" ? <ShipBadge status={invoice.statusPengiriman} /> : null}
+                <div className="mt-3 flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1">
+                  <span className="inline-flex items-center gap-1 whitespace-nowrap">
+                    <span className="text-[11px] text-slate-400">Bayar:</span>
+                    <ListPayBadge dokumen={invoice.statusDokumen} status={invoice.statusPembayaran} />
+                  </span>
+                  <span className="inline-flex items-center gap-1 whitespace-nowrap">
+                    <span className="text-[11px] text-slate-400">Kirim:</span>
+                    <ListShipBadge dokumen={invoice.statusDokumen} status={invoice.statusPengiriman} />
+                  </span>
                 </div>
               </Link>
             ))}
@@ -158,12 +163,13 @@ export default async function InvoicesPage({
             <TableWrap>
               <table className="w-full table-fixed border-collapse text-left">
                 <colgroup>
-                  <col className="w-[24%]" />
-                  <col className="w-[11%]" />
-                  <col className="w-[16%]" />
+                  <col className="w-[23%]" />
+                  <col className="w-[10%]" />
+                  <col className="w-[15%]" />
                   <col className="w-[17%]" />
                   <col className="w-[11%]" />
-                  <col className="w-[21%]" />
+                  <col className="w-[12%]" />
+                  <col className="w-[12%]" />
                 </colgroup>
                 <thead>
                   <tr>
@@ -172,7 +178,8 @@ export default async function InvoicesPage({
                     <th className={listHeadClass}>Customer</th>
                     <th className={listHeadClass}>Tanggal</th>
                     <th className={listHeadRightClass}>Total</th>
-                    <th className={listHeadClass}>Status</th>
+                    <th className={listHeadClass}>Bayar</th>
+                    <th className={listHeadClass}>Kirim</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -210,13 +217,11 @@ export default async function InvoicesPage({
                           <p className="text-[11px] font-normal text-slate-500">Sisa {formatRupiah(sisaTagihan(invoice))}</p>
                         ) : null}
                       </td>
-                      <td className={listCellClass}>
-                        <InvoiceTableStatus
-                          dokumen={invoice.statusDokumen}
-                          metode={invoice.metodePembayaran}
-                          pembayaran={invoice.statusPembayaran}
-                          pengiriman={invoice.statusPengiriman}
-                        />
+                      <td className={`${listCellClass} whitespace-nowrap`}>
+                        <ListPayBadge dokumen={invoice.statusDokumen} status={invoice.statusPembayaran} />
+                      </td>
+                      <td className={`${listCellClass} whitespace-nowrap`}>
+                        <ListShipBadge dokumen={invoice.statusDokumen} status={invoice.statusPengiriman} />
                       </td>
                     </ClickableRow>
                   ))}
