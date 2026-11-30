@@ -83,14 +83,21 @@ export default async function DueDatesPage({
               const days = invoice.tanggalJatuhTempo ? daysDiffWib(now, invoice.tanggalJatuhTempo) : 0;
               const sisa = sisaTagihan(invoice);
               return (
-                <div key={invoice.id} className="flex min-w-0 items-center gap-3 px-4 py-2.5">
-                  <Link href={`/invoices/${invoice.id}`} className="min-w-0 flex-1">
-                    <p className="truncate text-sm font-semibold text-slate-900">{invoice.customer.namaPt}</p>
-                    <p className="truncate text-xs text-slate-500">{invoice.noInvoice}</p>
-                    <DueLabel days={days} />
-                  </Link>
-                  <p className="shrink-0 text-sm font-semibold tabular-nums">{formatRupiah(sisa)}</p>
-                  <WhatsAppLink phone={invoice.customer.noTelp} pic={invoice.customer.picName} compact />
+                <div key={invoice.id} className="space-y-2 px-4 py-3">
+                  <div className="flex min-w-0 items-center gap-3">
+                    <Link href={`/invoices/${invoice.id}`} className="min-w-0 flex-1">
+                      <p className="truncate text-sm font-semibold text-slate-900">{invoice.customer.namaPt}</p>
+                      <p className="truncate text-xs text-slate-500">{invoice.noInvoice}</p>
+                      <DueLabel days={days} />
+                    </Link>
+                    <p className="shrink-0 text-sm font-semibold tabular-nums">{formatRupiah(sisa)}</p>
+                    <WhatsAppLink phone={invoice.customer.noTelp} pic={invoice.customer.picName} compact />
+                  </div>
+                  {canPay ? (
+                    <div className="[&_button]:min-h-10 [&_button]:w-full">
+                      <RecordPaymentButton id={invoice.id} remaining={sisa} today={today} fullWidth />
+                    </div>
+                  ) : null}
                 </div>
               );
             })}

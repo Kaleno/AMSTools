@@ -1,10 +1,10 @@
 "use client";
 
-import { useActionState, useState } from "react";
+import { useActionState, useEffect, useState } from "react";
 import type { Tenant } from "@prisma/client";
 import { PasswordField } from "@/components/password-field";
 import { updateSettings, type ActionState } from "./actions";
-import { ErrorText, Field, inputClass, SubmitButton } from "@/components/ui";
+import { ErrorText, Field, inputClass, SubmitButton, Toast } from "@/components/ui";
 
 const initial: ActionState = { error: null };
 
@@ -12,14 +12,20 @@ export function SettingsForm({ tenant }: { tenant: Tenant }) {
   const [state, formAction] = useActionState(updateSettings, initial);
   const [password, setPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
+  const [toast, setToast] = useState<string | null>(null);
   const confirmTouched = password.length > 0 || confirmPassword.length > 0;
+
+  useEffect(() => {
+    if (!state?.ok) return;
+    setToast("Pengaturan tersimpan.");
+    const timer = window.setTimeout(() => setToast(null), 3200);
+    return () => window.clearTimeout(timer);
+  }, [state]);
 
   return (
     <form action={formAction} className="max-w-3xl space-y-6 pb-24 lg:pb-0">
-      {state?.ok ? (
-        <p className="rounded-lg bg-emerald-50 px-3 py-2 text-sm text-emerald-700">Pengaturan tersimpan.</p>
-      ) : null}
       <ErrorText message={state?.error} />
+      {toast ? <Toast message={toast} /> : null}
 
       <section className="panel space-y-4 p-4 lg:p-6">
         <h2 className="font-semibold text-slate-900">Profil perusahaan</h2>
