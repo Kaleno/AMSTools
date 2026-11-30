@@ -6,10 +6,13 @@ import { formatRupiah } from "@/lib/format";
 import { formatWibLong, wibDateString } from "@/lib/datetime";
 import { invoiceLocks } from "@/lib/invoice-lock";
 import { sisaTagihan, sumPembayaran } from "@/lib/payment";
+import { invoiceMenuActions } from "@/lib/invoice-primary-action";
 import { hasRemaining, itemShipStatus, remainingByItem, suratJalanStatusLabel } from "@/lib/shipping";
-import { BackLink, MetaGrid, PageHeader, PrimaryLink, SecondaryLink, moneyClass, tableClass, tdClass, thClass, theadClass, trClass } from "@/components/ui";
+import { CustomerBlock } from "@/components/customer-block";
+import { detailActionPageClass } from "@/components/detail-action-bar";
+import { BackLink, MetaGrid, PageHeader, StatusRow, moneyClass, tableClass, tdClass, thClass, theadClass, trClass } from "@/components/ui";
 import { DocBadge, ItemShipBadge, PaymentBadge, ShipBadge } from "../invoice-badges";
-import { RecordPaymentButton, VoidButton } from "../invoice-actions";
+import { InvoiceDetailActions } from "../invoice-detail-actions";
 
 export default async function InvoiceDetailPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
@@ -42,9 +45,27 @@ export default async function InvoiceDetailPage({ params }: { params: Promise<{ 
     Math.round(invoice.grandTotal) <= 0 &&
     invoice.statusPembayaran !== "LUNAS";
   const canPay = locks.canRecordPayment && !missingPaymentRows;
-  const canCreateSj =
-    hasPermission(current, "canManageSuratJalan") && invoice.statusDokumen !== "VOID" && hasRemaining(invoice);
-  const payEmphasis = canCreateSj ? "secondary" : "primary";
+  const fullyShipped = !hasRemaining(invoice);
+  const canCreateSj = hasPermission(current, "canManageSuratJalan") && invoice.statusDokumen !== "VOID" && !fullyShipped;
+  const menuActions = invoiceMenuActions({
+    voided: invoice.statusDokumen === "VOID",
+    fullyShipped,
+    canCreateSuratJalan: canCreateSj,
+    canRecordPayment: canPay,
+  });
+  const today = wibDateString();
+  const detailActions = (place: "header" | "sticky") => (
+    <InvoiceDetailActions
+      place={place}
+      invoiceId={invoice.id}
+      primary={menuActions.primary}
+      showSuratJalan={menuActions.showSuratJalan}
+      showPayment={menuActions.showPayment}
+      canVoid={locks.canVoid}
+      remaining={sisa}
+      today={today}
+    />
+  );
 
   const meta = [
     { label: "Tanggal", value: formatWibLong(invoice.tanggalInvoice) },
@@ -66,51 +87,33 @@ export default async function InvoiceDetailPage({ params }: { params: Promise<{ 
   }
 
   return (
-    <div className="space-y-5 pb-28 lg:pb-0">
-      <div className="above-tabbar fixed inset-x-0 z-30 border-t border-slate-200 bg-white px-4 py-2 lg:hidden">
-        {canCreateSj ? (
-          <div className="[&>a]:w-full">
-            <PrimaryLink href={`/invoices/${invoice.id}/surat-jalan/new`}>Buat Surat Jalan</PrimaryLink>
-          </div>
-        ) : canPay ? (
-          <RecordPaymentButton id={invoice.id} remaining={sisa} today={wibDateString()} emphasis="primary" fullWidth />
-        ) : null}
-        <div className="mt-1 flex items-center justify-around">
-          {canCreateSj && canPay ? (
-            <RecordPaymentButton id={invoice.id} remaining={sisa} today={wibDateString()} emphasis="secondary" compact />
-          ) : null}
-          <SecondaryLink href={`/print/invoice/${invoice.id}`}>Cetak</SecondaryLink>
-          <SecondaryLink href={`/invoices/${invoice.id}/edit`}>Ubah</SecondaryLink>
-          {locks.canVoid ? <VoidButton id={invoice.id} /> : null}
-        </div>
-      </div>
-      <div>
+    <div className={detailActionPageClass}>
+      {detailActions("sticky")}
+      <div className="min-w-0">
         <BackLink href="/invoices">Invoice</BackLink>
         <PageHeader
           showOnMobile
           title={invoice.noInvoice}
           description={invoice.customer.namaPt}
-          action={
-            <div className="hidden lg:contents">
-              {canCreateSj ? <PrimaryLink href={`/invoices/${invoice.id}/surat-jalan/new`}>Buat Surat Jalan</PrimaryLink> : null}
-              {canPay ? (
-                <RecordPaymentButton id={invoice.id} remaining={sisa} today={wibDateString()} emphasis={payEmphasis} />
-              ) : null}
-              <SecondaryLink href={`/print/invoice/${invoice.id}`}>Cetak</SecondaryLink>
-              <SecondaryLink href={`/invoices/${invoice.id}/edit`}>Ubah</SecondaryLink>
-              {locks.canVoid ? <VoidButton id={invoice.id} /> : null}
-            </div>
-          }
+          action={detailActions("header")}
         />
-        <div className="flex flex-wrap gap-1.5">
+        <StatusRow>
           <DocBadge status={invoice.statusDokumen} />
           <PaymentBadge metode={invoice.metodePembayaran} status={invoice.statusPembayaran} />
           <ShipBadge status={invoice.statusPengiriman} />
-        </div>
+        </StatusRow>
         {locks.voidBlockMessage ? (
           <p className="mt-3 max-w-2xl text-sm leading-relaxed text-slate-500">{locks.voidBlockMessage}</p>
         ) : null}
       </div>
+
+      <CustomerBlock
+        title="Customer"
+        name={invoice.customer.namaPt}
+        pic={invoice.customer.picName}
+        phone={invoice.customer.noTelp}
+        address={invoice.customer.alamatPengiriman}
+      />
 
       <MetaGrid items={meta} />
 

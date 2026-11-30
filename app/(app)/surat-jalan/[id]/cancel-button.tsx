@@ -1,12 +1,14 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { createPortal } from "react-dom";
 import { useRouter } from "next/navigation";
 import { cancelSuratJalan } from "../actions";
+import { actionMenuDangerClass } from "@/components/action-menu";
 import { REASON_REQUIRED } from "@/lib/surat-jalan-cancel";
 import { dangerButtonClass, ErrorText, inputClass, secondaryButtonClass, Toast } from "@/components/ui";
 
-export function CancelSuratJalanButton({ id }: { id: string }) {
+export function CancelSuratJalanButton({ id, menuItem = false }: { id: string; menuItem?: boolean }) {
   const router = useRouter();
   const [open, setOpen] = useState(false);
   const [alasan, setAlasan] = useState("");
@@ -29,20 +31,7 @@ export function CancelSuratJalanButton({ id }: { id: string }) {
     return () => window.clearTimeout(timer);
   }, [toast]);
 
-  return (
-    <>
-      <button
-        type="button"
-        className={dangerButtonClass}
-        onClick={() => {
-          setAlasan("");
-          setError(null);
-          setOpen(true);
-        }}
-      >
-        Batalkan
-      </button>
-      {open ? (
+  const dialog = open ? (
         <div className="fixed inset-0 z-[60] flex items-center justify-center p-4">
           <button type="button" aria-label="Tutup" className="absolute inset-0 bg-slate-900/40" onClick={() => setOpen(false)} />
           <div role="dialog" aria-modal="true" className="relative w-full max-w-sm rounded-xl bg-white p-5 shadow-xl">
@@ -100,8 +89,24 @@ export function CancelSuratJalanButton({ id }: { id: string }) {
             </div>
           </div>
         </div>
-      ) : null}
-      {toast ? <Toast message={toast} /> : null}
+  ) : null;
+
+  return (
+    <>
+      <button
+        type="button"
+        role={menuItem ? "menuitem" : undefined}
+        className={menuItem ? actionMenuDangerClass : dangerButtonClass}
+        onClick={() => {
+          setAlasan("");
+          setError(null);
+          setOpen(true);
+        }}
+      >
+        Batalkan
+      </button>
+      {dialog ? createPortal(dialog, document.body) : null}
+      {toast ? createPortal(<Toast message={toast} />, document.body) : null}
     </>
   );
 }
