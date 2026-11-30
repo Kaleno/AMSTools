@@ -1,6 +1,10 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { ownPasswordChangeMessage, settingsOwnPasswordMessage } from "./own-password";
+import {
+  ownPasswordChangeMessage,
+  settingsOwnPasswordMessage,
+  unrestrictedPasswordChangeMessage,
+} from "./own-password";
 
 const ok = {
   currentPassword: "OldPass1!",
@@ -8,6 +12,19 @@ const ok = {
   confirmPassword: "NewPass1!",
   currentMatches: true,
 };
+
+describe("forced password change", () => {
+  it("allows a new password without the current one only while the change is required", () => {
+    assert.equal(unrestrictedPasswordChangeMessage(true), null);
+  });
+
+  it("rejects the no-current-password action for a normal session", () => {
+    assert.equal(
+      unrestrictedPasswordChangeMessage(false),
+      "Password saat ini wajib diisi. Gunakan menu akun untuk mengganti password.",
+    );
+  });
+});
 
 describe("own password change", () => {
   it("accepts a matching current password and a policy-compliant new password", () => {

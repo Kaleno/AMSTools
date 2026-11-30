@@ -3,6 +3,7 @@
 import bcrypt from "bcryptjs";
 import { redirect } from "next/navigation";
 import { getCurrentUser } from "@/lib/current-user";
+import { unrestrictedPasswordChangeMessage } from "@/lib/own-password";
 import { passwordFrom, passwordPolicyMessage } from "@/lib/password-policy";
 import { prisma } from "@/lib/prisma";
 import { actionErrorMessage } from "@/lib/public-error";
@@ -13,6 +14,8 @@ export type ActionState = { error: string | null };
 export async function changeOwnPassword(_prev: ActionState, formData: FormData): Promise<ActionState> {
   const current = await getCurrentUser();
   if (!current) redirect("/login");
+  const blocked = unrestrictedPasswordChangeMessage(current.user.mustChangePassword);
+  if (blocked) return { error: blocked };
 
   const password = passwordFrom(formData, "password");
   const confirmPassword = passwordFrom(formData, "confirmPassword");
