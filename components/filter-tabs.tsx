@@ -14,7 +14,7 @@ export function FilterTabs({
   keep?: Record<string, string | undefined>;
 }) {
   return (
-    <div className="flex max-w-full gap-1 overflow-x-auto rounded-lg bg-slate-100 p-1">
+    <div className="flex max-w-full min-w-0 gap-1 overflow-x-auto rounded-lg bg-slate-100 p-1">
       {options.map((option) => {
         const params = new URLSearchParams();
         if (keep) {
@@ -32,8 +32,8 @@ export function FilterTabs({
             href={href}
             className={
               active
-                ? "shrink-0 whitespace-nowrap rounded-md bg-white px-3 py-1.5 text-sm font-semibold text-slate-900 shadow-sm"
-                : "shrink-0 whitespace-nowrap rounded-md px-3 py-1.5 text-sm font-medium text-slate-600 hover:text-slate-900"
+                ? "inline-flex min-h-10 shrink-0 items-center whitespace-nowrap rounded-md bg-white px-3 py-1.5 text-sm font-semibold text-slate-900 shadow-sm"
+                : "inline-flex min-h-10 shrink-0 items-center whitespace-nowrap rounded-md px-3 py-1.5 text-sm font-medium text-slate-600 hover:text-slate-900"
             }
           >
             {option.label}

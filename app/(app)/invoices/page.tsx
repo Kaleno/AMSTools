@@ -1,13 +1,13 @@
-import { Suspense } from "react";
 import Link from "next/link";
 import { prisma } from "@/lib/prisma";
 import { requirePermission } from "@/lib/current-user";
 import { formatRupiah } from "@/lib/format";
 import { sisaTagihan } from "@/lib/payment";
 import { formatWibLong } from "@/lib/datetime";
-import { FilterTabs } from "@/components/filter-tabs";
-import { SearchField } from "@/components/search-field";
+import { filtersDiffer, invoiceListWhere, searchParam } from "@/lib/list-search";
 import { ClickableRow } from "@/components/clickable-row";
+import { FilterBar } from "@/components/filter-bar";
+import { FilteredEmpty } from "@/components/filtered-empty";
 import { EmptyState, ListSummary, PageHeader, PrimaryLink, TableWrap } from "@/components/ui";
 import { ListPager } from "@/components/list-pager";
 import { pageWindow } from "@/lib/pagination";
@@ -29,28 +29,11 @@ export default async function InvoicesPage({
 }) {
   const current = await requirePermission("canManageInvoice");
   const query = await searchParams;
-  const q = query.q?.trim() ?? "";
+  const q = searchParam(query.q);
   const status = query.status ?? "aktif";
   const kirim = query.kirim ?? "semua";
-  const where = {
-    tenantId: current.tenant.id,
-    ...(status === "aktif" ? { statusDokumen: "AKTIF" } : {}),
-    ...(status === "void" ? { statusDokumen: "VOID" } : {}),
-    ...(status === "belum" ? { statusDokumen: "AKTIF", statusPembayaran: { in: ["BELUM_LUNAS", "SEBAGIAN"] } } : {}),
-    ...(status === "lunas" ? { statusDokumen: "AKTIF", statusPembayaran: "LUNAS" } : {}),
-    ...(kirim === "belum" ? { statusPengiriman: "BELUM_DIKIRIM" } : {}),
-    ...(kirim === "sebagian" ? { statusPengiriman: "SEBAGIAN" } : {}),
-    ...(kirim === "terkirim" ? { statusPengiriman: "TERKIRIM" } : {}),
-    ...(q
-      ? {
-          OR: [
-            { noInvoice: { contains: q } },
-            { customer: { namaPt: { contains: q } } },
-            { noPo: { contains: q } },
-          ],
-        }
-      : {}),
-  };
+  const where = invoiceListWhere(current.tenant.id, status, kirim, q);
+  const filtered = filtersDiffer({ status, kirim }, { status: "aktif", kirim: "semua" }, q);
 
   const summary = await prisma.invoice.aggregate({
     where,
@@ -72,49 +55,44 @@ export default async function InvoicesPage({
         });
 
   return (
-    <div>
+    <div className="min-w-0">
       <PageHeader
         title="Invoice"
         description="Cash langsung lunas. Tempo bisa dicatat bertahap sampai lunas."
         action={<PrimaryLink href="/invoices/new">Buat Invoice</PrimaryLink>}
       />
 
-      <div className="mb-4 flex flex-col gap-3">
-        <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
-          <FilterTabs
-            pathname="/invoices"
-            param="status"
-            value={status}
-            keep={{ q, kirim }}
-            options={[
-              { value: "aktif", label: "Aktif" },
-              { value: "belum", label: "Belum lunas" },
-              { value: "lunas", label: "Lunas" },
-              { value: "void", label: "Batal" },
-              { value: "semua", label: "Semua" },
-            ]}
-          />
-          <Suspense fallback={<div className="h-9 w-full rounded-lg bg-slate-100 sm:w-72" />}>
-            <SearchField placeholder="Cari nomor, customer, atau PO" />
-          </Suspense>
-        </div>
-        <FilterTabs
-          pathname="/invoices"
-          param="kirim"
-          value={kirim}
-          keep={{ q, status }}
-          options={[
-            { value: "semua", label: "Semua kirim" },
+      <FilterBar
+        searchPlaceholder="Cari nomor, customer, atau PO"
+        tabs={{
+          pathname: "/invoices",
+          param: "status",
+          value: status,
+          keep: { q, kirim },
+          options: [
+            { value: "aktif", label: "Aktif" },
+            { value: "belum", label: "Belum lunas" },
+            { value: "lunas", label: "Lunas" },
+            { value: "void", label: "Batal" },
+            { value: "semua", label: "Semua" },
+          ],
+        }}
+        select={{
+          param: "kirim",
+          label: "Pengiriman",
+          value: kirim,
+          options: [
+            { value: "semua", label: "Semua" },
             { value: "belum", label: "Belum dikirim" },
             { value: "sebagian", label: "Sebagian" },
             { value: "terkirim", label: "Terkirim" },
-          ]}
-        />
-      </div>
+          ],
+        }}
+      />
 
       {invoices.length === 0 ? (
-        q || status !== "aktif" || kirim !== "semua" ? (
-          <EmptyState title="Tidak ada invoice pada filter ini" hint="Ubah pencarian atau pilih status lain." />
+        filtered ? (
+          <FilteredEmpty title="Tidak ada invoice pada filter ini" resetHref="/invoices" />
         ) : (
           <EmptyState
             title="Belum ada invoice"

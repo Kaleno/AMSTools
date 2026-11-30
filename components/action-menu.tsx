@@ -115,7 +115,7 @@ export function ActionMenu({
   const visible = open && coords !== null;
 
   return (
-    <div className="relative">
+    <div className="relative" onClick={(event) => event.stopPropagation()}>
       <button
         ref={buttonRef}
         type="button"

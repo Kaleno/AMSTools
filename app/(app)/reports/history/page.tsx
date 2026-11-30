@@ -4,10 +4,13 @@ import { requirePermission } from "@/lib/current-user";
 import { formatWibLong, parseWibDate, toDateInputValue, wibDateString, wibMonthRange } from "@/lib/datetime";
 import { formatRupiah } from "@/lib/format";
 import { historyInvoiceWhere } from "@/lib/report-filters";
+import { filtersDiffer } from "@/lib/list-search";
 import { sumGrandTotal } from "@/lib/list-totals";
 import { pageWindow } from "@/lib/pagination";
+import { FilterBar, filterSubmitClass } from "@/components/filter-bar";
+import { FilteredEmpty } from "@/components/filtered-empty";
 import { ListPager } from "@/components/list-pager";
-import { EmptyState, PageHeader, TableWrap, inputClass, moneyClass, primaryButtonClass, secondaryButtonClass, tableClass, tdClass, thClass, theadClass, trClass } from "@/components/ui";
+import { EmptyState, PageHeader, TableWrap, inputClass, moneyClass, primaryButtonClass, tableClass, tdClass, thClass, theadClass, trClass } from "@/components/ui";
 import { PaymentBadge } from "../../invoices/invoice-badges";
 
 export default async function PurchaseHistoryPage({
@@ -18,8 +21,10 @@ export default async function PurchaseHistoryPage({
   const current = await requirePermission("canViewReports");
   const query = await searchParams;
   const month = wibMonthRange();
-  const from = query.from || toDateInputValue(month.start);
-  const to = query.to || wibDateString();
+  const defaultFrom = toDateInputValue(month.start);
+  const defaultTo = wibDateString();
+  const from = query.from || defaultFrom;
+  const to = query.to || defaultTo;
   const customerId = query.customerId ?? "";
 
   const rangeStart = parseWibDate(from);
@@ -51,6 +56,10 @@ export default async function PurchaseHistoryPage({
     }))
     .sort((a, b) => b.total - a.total || a.namaPt.localeCompare(b.namaPt, "id") || a.customerId.localeCompare(b.customerId));
   const selected = customers.find((customer) => customer.id === customerId);
+  const filtered = filtersDiffer(
+    { customerId, from, to },
+    { customerId: "", from: defaultFrom, to: defaultTo },
+  );
   const total = sumGrandTotal(summaries.map((row) => ({ grandTotal: row.total })));
   const summaryPaging = pageWindow(customerId ? "1" : query.page, summaries.length);
   const summaryRows = customerId ? summaries : summaries.slice(summaryPaging.skip, summaryPaging.skip + summaryPaging.take);
@@ -66,41 +75,52 @@ export default async function PurchaseHistoryPage({
     : [];
 
   return (
-    <div>
+    <div className="min-w-0">
       <PageHeader title="Riwayat pembelian" description="Ringkasan per customer dan harga historis invoice." />
 
-      <form method="get" className="panel mb-5 flex flex-col gap-3 p-4 sm:flex-row sm:flex-wrap sm:items-end">
-        <label className="block w-full min-w-0 sm:min-w-[16rem] sm:flex-1">
-          <span className="mb-1.5 block text-sm font-medium text-slate-700">Customer</span>
-          <select name="customerId" defaultValue={customerId} className={inputClass}>
-            <option value="">Semua customer</option>
-            {customers.map((customer) => (
-              <option key={customer.id} value={customer.id}>
-                {customer.namaPt}
-              </option>
-            ))}
-          </select>
-        </label>
-        <label className="block w-full sm:w-auto">
-          <span className="mb-1.5 block text-sm font-medium text-slate-700">Dari</span>
-          <input type="date" name="from" defaultValue={from} className={inputClass} />
-        </label>
-        <label className="block w-full sm:w-auto">
-          <span className="mb-1.5 block text-sm font-medium text-slate-700">Sampai</span>
-          <input type="date" name="to" defaultValue={to} className={inputClass} />
-        </label>
-        <div className="grid grid-cols-2 gap-2 sm:flex">
-          <button type="submit" className={`${primaryButtonClass} w-full sm:w-auto`}>
-            Tampilkan
-          </button>
-          <button type="submit" formAction="/reports/history/export" className={`${secondaryButtonClass} w-full sm:w-auto`}>
-            Export Excel
-          </button>
-        </div>
+      <form method="get" className="min-w-0 max-w-full">
+        <FilterBar
+          exportBelow
+          filters={
+            <>
+              <label className="block w-full min-w-0 md:min-w-[16rem] md:flex-1">
+                <span className="mb-1.5 block text-sm font-medium text-slate-700">Customer</span>
+                <select name="customerId" defaultValue={customerId} className={`${inputClass} min-h-10`}>
+                  <option value="">Semua customer</option>
+                  {customers.map((customer) => (
+                    <option key={customer.id} value={customer.id}>
+                      {customer.namaPt}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              <label className="block w-full min-w-0 md:w-40">
+                <span className="mb-1.5 block text-sm font-medium text-slate-700">Dari</span>
+                <input type="date" name="from" defaultValue={from} className={`${inputClass} min-h-10`} />
+              </label>
+              <label className="block w-full min-w-0 md:w-40">
+                <span className="mb-1.5 block text-sm font-medium text-slate-700">Sampai</span>
+                <input type="date" name="to" defaultValue={to} className={`${inputClass} min-h-10`} />
+              </label>
+              <button type="submit" className={`${primaryButtonClass} min-h-10 w-full md:w-auto`}>
+                Tampilkan
+              </button>
+            </>
+          }
+          exportAction={
+            <button type="submit" formAction="/reports/history/export" className={filterSubmitClass}>
+              Unduh Excel
+            </button>
+          }
+        />
       </form>
 
       {summaries.length === 0 ? (
-        <EmptyState title="Tidak ada pembelian pada rentang ini" />
+        filtered ? (
+          <FilteredEmpty title="Tidak ada pembelian pada rentang ini" resetHref="/reports/history" />
+        ) : (
+          <EmptyState title="Tidak ada pembelian pada rentang ini" hint="Belum ada invoice aktif pada bulan ini." />
+        )
       ) : (
         <div className="space-y-8">
           <div>
@@ -178,8 +198,19 @@ export default async function PurchaseHistoryPage({
                         <span className="font-semibold tabular-nums">{formatRupiah(invoice.grandTotal)}</span>
                       </div>
                     </div>
-                    <div className="overflow-x-auto">
-                      <table className="w-full min-w-[520px] text-left text-sm">
+                    <div className="space-y-2 md:hidden">
+                      {invoice.items.map((item) => (
+                        <div key={item.id} className="border-t border-slate-100 pt-2 text-sm">
+                          <p className="font-medium text-slate-900">{item.namaProduk}</p>
+                          <p className="text-xs text-slate-500">
+                            {item.qty} {item.satuan} · {formatRupiah(item.hargaSatuan)}
+                          </p>
+                          <p className="text-right text-sm font-semibold tabular-nums">{formatRupiah(item.subtotal)}</p>
+                        </div>
+                      ))}
+                    </div>
+                    <div className="hidden min-w-0 md:block">
+                      <table className="w-full text-left text-sm">
                         <thead className="text-xs uppercase tracking-wide text-slate-400">
                           <tr>
                             <th className="py-1 font-semibold">Produk</th>

@@ -56,3 +56,12 @@ export function withSearchQuery(current: string, value: string): string {
   next.delete("page");
   return next.toString();
 }
+
+/** A filter change keeps the other params and always returns to page 1. */
+export function withFilterQuery(current: string, param: string, value: string): string {
+  const next = new URLSearchParams(current);
+  if (value) next.set(param, value);
+  else next.delete(param);
+  next.delete("page");
+  return next.toString();
+}
