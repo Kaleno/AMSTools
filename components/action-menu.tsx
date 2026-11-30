@@ -56,7 +56,18 @@ export function ActionMenu({
   const buttonRef = useRef<HTMLButtonElement>(null);
   const menuRef = useRef<HTMLDivElement>(null);
   const fromKeyboard = useRef(false);
+  const focusEdge = useRef<"first" | "last">("first");
   const menuId = useId();
+
+  function menuItems() {
+    return Array.from(menuRef.current?.querySelectorAll<HTMLElement>('[role="menuitem"]') ?? []);
+  }
+
+  function focusMenuItem(edge: "first" | "last") {
+    const items = menuItems();
+    if (items.length === 0) return;
+    items[edge === "last" ? items.length - 1 : 0]?.focus();
+  }
 
   function close(restoreFocus: boolean) {
     setOpen(false);
@@ -102,7 +113,9 @@ export function ActionMenu({
   useEffect(() => {
     if (!open || !coords || !fromKeyboard.current) return;
     fromKeyboard.current = false;
-    menuRef.current?.querySelector<HTMLElement>('[role="menuitem"]')?.focus();
+    const items = menuRef.current?.querySelectorAll<HTMLElement>('[role="menuitem"]');
+    if (!items || items.length === 0) return;
+    items[focusEdge.current === "last" ? items.length - 1 : 0]?.focus();
   }, [open, coords]);
 
   function onMenuKeyDown(event: React.KeyboardEvent<HTMLDivElement>) {
@@ -176,10 +189,26 @@ export function ActionMenu({
           else setOpen(true);
         }}
         onKeyDown={(event) => {
-          if (event.key !== "ArrowDown" && event.key !== "ArrowUp") return;
-          event.preventDefault();
-          fromKeyboard.current = true;
-          setOpen(true);
+          if (event.key === "ArrowDown" || event.key === "ArrowUp") {
+            event.preventDefault();
+            const edge = event.key === "ArrowUp" ? "last" : "first";
+            focusEdge.current = edge;
+            if (visible) {
+              focusMenuItem(edge);
+              return;
+            }
+            fromKeyboard.current = true;
+            setOpen(true);
+            return;
+          }
+          if ((event.key === "Enter" || event.key === " ") && !open) {
+            focusEdge.current = "first";
+            fromKeyboard.current = true;
+          }
+          if (event.key === "Tab" && visible) {
+            event.preventDefault();
+            focusMenuItem(event.shiftKey ? "last" : "first");
+          }
         }}
       >
         <MoreHorizontal className="h-5 w-5" aria-hidden="true" />
