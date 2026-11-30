@@ -7,6 +7,7 @@ import { prisma } from "@/lib/prisma";
 import { PublicError, actionErrorMessage } from "@/lib/public-error";
 import { requireRoles } from "@/lib/current-user";
 import { passwordFrom, passwordPolicyMessage } from "@/lib/password-policy";
+import { nextAdminActiveState } from "@/lib/session-access";
 
 export type ActionState = { error: string | null };
 
@@ -126,7 +127,7 @@ export async function toggleAdminActive(adminId: string) {
   try {
     await prisma.user.update({
       where: { id: admin.id },
-      data: { isActive: !admin.isActive },
+      data: nextAdminActiveState(admin.isActive),
     });
   } catch (error) {
     throw new PublicError(actionErrorMessage(error, "admin.toggle", "Gagal mengubah status admin."));

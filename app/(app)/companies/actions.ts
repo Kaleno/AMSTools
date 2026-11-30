@@ -7,6 +7,7 @@ import { prisma } from "@/lib/prisma";
 import { PublicError, actionErrorMessage } from "@/lib/public-error";
 import { requireSuperAdmin } from "@/lib/current-user";
 import { passwordFrom, passwordPolicyMessage } from "@/lib/password-policy";
+import { nextCompanyActiveState } from "@/lib/session-access";
 
 export type ActionState = { error: string | null };
 
@@ -158,11 +159,25 @@ export async function toggleCompanyStatus(tenantId: string) {
   if (!tenant) {
     return;
   }
+  const next = nextCompanyActiveState(tenant.isActive);
   try {
-    await prisma.tenant.update({
-      where: { id: tenantId },
-      data: { isActive: !tenant.isActive },
-    });
+    if (next.bumpSessions) {
+      await prisma.$transaction([
+        prisma.tenant.update({
+          where: { id: tenantId },
+          data: { isActive: next.isActive },
+        }),
+        prisma.user.updateMany({
+          where: { tenantId },
+          data: { sessionVersion: { increment: 1 } },
+        }),
+      ]);
+    } else {
+      await prisma.tenant.update({
+        where: { id: tenantId },
+        data: { isActive: next.isActive },
+      });
+    }
   } catch (error) {
     throw new PublicError(actionErrorMessage(error, "company.toggle", "Gagal mengubah status perusahaan."));
   }
