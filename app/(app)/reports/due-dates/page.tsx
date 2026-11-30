@@ -5,13 +5,15 @@ import { addWibDays, daysDiffWib, formatWibLong, parseWibDate, wibDateString } f
 import { formatRupiah } from "@/lib/format";
 import { sisaTagihan } from "@/lib/payment";
 import { dueDateTempoSql, dueInvoiceWhere } from "@/lib/report-filters";
+import { filteredExportHref, filtersDiffer } from "@/lib/list-search";
 import { queryReceivableTotals } from "@/lib/receivable-total";
 import { pageWindow } from "@/lib/pagination";
-import { FilterTabs } from "@/components/filter-tabs";
 import { ClickableRow } from "@/components/clickable-row";
+import { FilterBar } from "@/components/filter-bar";
+import { FilteredEmpty } from "@/components/filtered-empty";
 import { WhatsAppLink } from "@/components/whatsapp-link";
 import { ListPager } from "@/components/list-pager";
-import { EmptyState, ListSummary, PageHeader, TableWrap, moneyClass, secondaryButtonClass, tableClass, tdClass, thClass, theadClass } from "@/components/ui";
+import { EmptyState, ListSummary, PageHeader, TableWrap, moneyClass, tableClass, tdClass, thClass, theadClass } from "@/components/ui";
 import { RecordPaymentButton } from "../../invoices/invoice-actions";
 
 export default async function DueDatesPage({
@@ -29,6 +31,7 @@ export default async function DueDatesPage({
   const now = new Date();
   const canPay = hasPermission(current, "canManageInvoice");
   const where = dueInvoiceWhere(current.tenant.id, filter, todayStart, weekEnd);
+  const filtered = filtersDiffer({ filter }, { filter: "semua" });
   const totals = await queryReceivableTotals(current.tenant.id, dueDateTempoSql(filter, todayStart, weekEnd));
   const paging = pageWindow(query.page, totals.count);
   const invoices =
@@ -44,32 +47,32 @@ export default async function DueDatesPage({
   const today = wibDateString();
 
   return (
-    <div>
+    <div className="min-w-0">
       <PageHeader
         title="Jatuh tempo"
         description="Sisa piutang tempo. Pembayaran bisa dicatat sebagian sampai lunas."
-        action={
-          <a className={secondaryButtonClass} href={`/reports/due-dates/export?filter=${encodeURIComponent(filter)}`}>
-            Export Excel
-          </a>
-        }
       />
 
-      <div className="mb-4">
-        <FilterTabs
-          pathname="/reports/due-dates"
-          param="filter"
-          value={filter}
-          options={[
+      <FilterBar
+        tabs={{
+          pathname: "/reports/due-dates",
+          param: "filter",
+          value: filter,
+          options: [
             { value: "semua", label: "Semua belum lunas" },
             { value: "overdue", label: "Overdue" },
             { value: "minggu", label: `${dueDays} hari ke depan` },
-          ]}
-        />
-      </div>
+          ],
+        }}
+        exportHref={filteredExportHref("/reports/due-dates/export", { filter })}
+      />
 
       {invoices.length === 0 ? (
-        <EmptyState title="Tidak ada piutang pada filter ini" />
+        filtered ? (
+          <FilteredEmpty title="Tidak ada piutang pada filter ini" resetHref="/reports/due-dates" />
+        ) : (
+          <EmptyState title="Belum ada piutang tempo" hint="Invoice tempo yang belum lunas akan muncul di sini." />
+        )
       ) : (
         <>
           <ListSummary>
@@ -80,13 +83,13 @@ export default async function DueDatesPage({
               const days = invoice.tanggalJatuhTempo ? daysDiffWib(now, invoice.tanggalJatuhTempo) : 0;
               const sisa = sisaTagihan(invoice);
               return (
-                <div key={invoice.id} className="flex items-center gap-3 px-4 py-2.5">
+                <div key={invoice.id} className="flex min-w-0 items-center gap-3 px-4 py-2.5">
                   <Link href={`/invoices/${invoice.id}`} className="min-w-0 flex-1">
                     <p className="truncate text-sm font-semibold text-slate-900">{invoice.customer.namaPt}</p>
                     <p className="truncate text-xs text-slate-500">{invoice.noInvoice}</p>
                     <DueLabel days={days} />
                   </Link>
-                  <p className="text-sm font-semibold tabular-nums">{formatRupiah(sisa)}</p>
+                  <p className="shrink-0 text-sm font-semibold tabular-nums">{formatRupiah(sisa)}</p>
                   <WhatsAppLink phone={invoice.customer.noTelp} pic={invoice.customer.picName} compact />
                 </div>
               );

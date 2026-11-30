@@ -1,13 +1,30 @@
 "use client";
 
 import { toggleAdminActive } from "./actions";
+import { actionMenuDangerClass, actionMenuItemClass } from "@/components/action-menu";
 import { ConfirmForm } from "@/components/confirm-form";
 
-export function ToggleAdminButton({ adminId, isActive }: { adminId: string; isActive: boolean }) {
+export function ToggleAdminButton({
+  adminId,
+  isActive,
+  menuItem = false,
+}: {
+  adminId: string;
+  isActive: boolean;
+  menuItem?: boolean;
+}) {
   if (!isActive) {
     return (
-      <form action={toggleAdminActive.bind(null, adminId)}>
-        <button type="submit" className="inline-flex min-h-11 items-center text-sm font-medium text-steel hover:text-steel-dark">
+      <form action={toggleAdminActive.bind(null, adminId)} className={menuItem ? "w-full" : undefined}>
+        <button
+          type="submit"
+          role={menuItem ? "menuitem" : undefined}
+          className={
+            menuItem
+              ? actionMenuItemClass
+              : "inline-flex min-h-11 items-center text-sm font-medium text-steel hover:text-steel-dark"
+          }
+        >
           Aktifkan
         </button>
       </form>
@@ -20,7 +37,10 @@ export function ToggleAdminButton({ adminId, isActive }: { adminId: string; isAc
       message="Akun ini tidak bisa masuk sampai diaktifkan lagi."
       confirmLabel="Nonaktifkan"
       triggerLabel="Nonaktifkan"
-      triggerClassName="inline-flex min-h-11 items-center text-sm font-medium text-rose-600 hover:text-rose-700"
+      triggerClassName={
+        menuItem ? actionMenuDangerClass : "inline-flex min-h-11 items-center text-sm font-medium text-rose-600 hover:text-rose-700"
+      }
+      menuItem={menuItem}
       successMessage="Status admin diperbarui."
     />
   );

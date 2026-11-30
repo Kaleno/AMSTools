@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useId, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import Link from "next/link";
 import { MoreHorizontal } from "lucide-react";
 
@@ -14,6 +15,22 @@ export const actionMenuDangerClass =
 
 const triggerClass =
   "relative z-50 inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-700 shadow-sm transition hover:bg-slate-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-steel/30";
+
+const tabStopSelector =
+  'a[href], button:not([disabled]), input:not([disabled]):not([type="hidden"]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
+
+function nextTabStop(trigger: HTMLElement, menu: HTMLElement): HTMLElement | null {
+  const stops = Array.from(document.querySelectorAll<HTMLElement>(tabStopSelector)).filter((el) => {
+    if (menu.contains(el) || el.tabIndex < 0) return false;
+    if (el.closest("[hidden]")) return false;
+    if (el.getAttribute("aria-hidden") === "true") return false;
+    const style = window.getComputedStyle(el);
+    return style.display !== "none" && style.visibility !== "hidden";
+  });
+  const index = stops.indexOf(trigger);
+  if (index < 0) return null;
+  return stops[index + 1] ?? null;
+}
 
 type MenuCoords = {
   right: number;
@@ -51,16 +68,32 @@ export function ActionMenu({
 }) {
   const [open, setOpen] = useState(false);
   const [coords, setCoords] = useState<MenuCoords | null>(null);
+  const [mounted, setMounted] = useState(false);
   const buttonRef = useRef<HTMLButtonElement>(null);
   const menuRef = useRef<HTMLDivElement>(null);
   const fromKeyboard = useRef(false);
+  const focusEdge = useRef<"first" | "last">("first");
   const menuId = useId();
+
+  function menuItems() {
+    return Array.from(menuRef.current?.querySelectorAll<HTMLElement>('[role="menuitem"]') ?? []);
+  }
+
+  function focusMenuItem(edge: "first" | "last") {
+    const items = menuItems();
+    if (items.length === 0) return;
+    items[edge === "last" ? items.length - 1 : 0]?.focus();
+  }
 
   function close(restoreFocus: boolean) {
     setOpen(false);
     setCoords(null);
     if (restoreFocus) buttonRef.current?.focus();
   }
+
+  useEffect(() => {
+    setMounted(true);
+  }, []);
 
   useEffect(() => {
     if (!open) return;
@@ -83,11 +116,46 @@ export function ActionMenu({
   useEffect(() => {
     if (!open) return;
     function onKey(event: KeyboardEvent) {
-      if (event.key !== "Escape") return;
+      if (event.key === "Escape") {
+        event.preventDefault();
+        setOpen(false);
+        setCoords(null);
+        buttonRef.current?.focus();
+        return;
+      }
+      if (event.key !== "Tab") return;
+      const trigger = buttonRef.current;
+      const menu = menuRef.current;
+      if (!trigger || !menu || menu.hasAttribute("hidden")) return;
+      const items = Array.from(menu.querySelectorAll<HTMLElement>('[role="menuitem"]'));
+      const active = document.activeElement;
+      const onTrigger = active === trigger;
+      const itemIndex = items.findIndex((item) => item === active);
+      if (!onTrigger && itemIndex < 0) return;
+
+      if (onTrigger && event.shiftKey) {
+        setOpen(false);
+        setCoords(null);
+        return;
+      }
+      if (onTrigger) {
+        if (items.length === 0) return;
+        event.preventDefault();
+        items[0]?.focus();
+        return;
+      }
+
+      const leavingForward = !event.shiftKey && itemIndex === items.length - 1;
+      const leavingBackward = event.shiftKey && itemIndex === 0;
+      if (!leavingForward && !leavingBackward) return;
       event.preventDefault();
       setOpen(false);
       setCoords(null);
-      buttonRef.current?.focus();
+      if (leavingBackward) {
+        trigger.focus();
+        return;
+      }
+      (nextTabStop(trigger, menu) ?? trigger).focus();
     }
     document.addEventListener("keydown", onKey);
     return () => document.removeEventListener("keydown", onKey);
@@ -96,7 +164,9 @@ export function ActionMenu({
   useEffect(() => {
     if (!open || !coords || !fromKeyboard.current) return;
     fromKeyboard.current = false;
-    menuRef.current?.querySelector<HTMLElement>('[role="menuitem"]')?.focus();
+    const items = menuRef.current?.querySelectorAll<HTMLElement>('[role="menuitem"]');
+    if (!items || items.length === 0) return;
+    items[focusEdge.current === "last" ? items.length - 1 : 0]?.focus();
   }, [open, coords]);
 
   function onMenuKeyDown(event: React.KeyboardEvent<HTMLDivElement>) {
@@ -113,30 +183,8 @@ export function ActionMenu({
   }
 
   const visible = open && coords !== null;
-
-  return (
-    <div className="relative">
-      <button
-        ref={buttonRef}
-        type="button"
-        className={triggerClass}
-        aria-haspopup="menu"
-        aria-expanded={open}
-        aria-controls={menuId}
-        aria-label={label}
-        onClick={() => {
-          if (open) close(false);
-          else setOpen(true);
-        }}
-        onKeyDown={(event) => {
-          if (event.key !== "ArrowDown" && event.key !== "ArrowUp") return;
-          event.preventDefault();
-          fromKeyboard.current = true;
-          setOpen(true);
-        }}
-      >
-        <MoreHorizontal className="h-5 w-5" aria-hidden="true" />
-      </button>
+  const menu = (
+    <>
       {visible && coords ? (
         <button
           type="button"
@@ -174,6 +222,45 @@ export function ActionMenu({
       >
         {children}
       </div>
+    </>
+  );
+
+  return (
+    <div className="relative" onClick={(event) => event.stopPropagation()}>
+      <button
+        ref={buttonRef}
+        type="button"
+        className={triggerClass}
+        aria-haspopup="menu"
+        aria-expanded={open}
+        aria-controls={menuId}
+        aria-label={label}
+        onClick={() => {
+          if (open) close(false);
+          else setOpen(true);
+        }}
+        onKeyDown={(event) => {
+          if (event.key === "ArrowDown" || event.key === "ArrowUp") {
+            event.preventDefault();
+            const edge = event.key === "ArrowUp" ? "last" : "first";
+            focusEdge.current = edge;
+            if (visible) {
+              focusMenuItem(edge);
+              return;
+            }
+            fromKeyboard.current = true;
+            setOpen(true);
+            return;
+          }
+          if ((event.key === "Enter" || event.key === " ") && !open) {
+            focusEdge.current = "first";
+            fromKeyboard.current = true;
+          }
+        }}
+      >
+        <MoreHorizontal className="h-5 w-5" aria-hidden="true" />
+      </button>
+      {mounted ? createPortal(menu, document.body) : null}
     </div>
   );
 }

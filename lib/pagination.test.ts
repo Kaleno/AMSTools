@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { sumGrandTotal, sumSisaTagihan } from "./list-totals";
 import { sisaTagihan } from "./payment";
-import { PAGE_SIZE, pageHref, pageWindow, parsePage, withSearchQuery } from "./pagination";
+import { PAGE_SIZE, pageHref, pageWindow, parsePage, withFilterQuery, withSearchQuery } from "./pagination";
 import { dueDateTempoSql, dueInvoiceWhere } from "./report-filters";
 import { readReceivableRow, receivableSisaQuery, sqlNumber } from "./receivable-total";
 
@@ -49,6 +49,12 @@ test("pager links keep filters and omit page 1", () => {
 test("a new search drops the page and keeps the other filters", () => {
   assert.equal(withSearchQuery("status=lunas&kirim=belum&page=3", "  PO-9 "), "status=lunas&kirim=belum&q=PO-9");
   assert.equal(withSearchQuery("q=PO-9&status=lunas&page=2", "   "), "status=lunas");
+});
+
+test("a filter change drops the page and keeps the other params", () => {
+  assert.equal(withFilterQuery("q=ams&status=lunas&kirim=semua&page=3", "kirim", "belum"), "q=ams&status=lunas&kirim=belum");
+  assert.equal(withFilterQuery("kirim=belum&page=2", "kirim", ""), "");
+  assert.equal(withFilterQuery("", "status", "void"), "status=void");
 });
 
 test("money totals match the unpaged sum, not the page sum", () => {

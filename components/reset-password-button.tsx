@@ -1,11 +1,21 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { createPortal } from "react-dom";
 import { Check, Copy } from "lucide-react";
 import { resetPassword } from "@/app/(app)/account/actions";
+import { actionMenuItemClass } from "@/components/action-menu";
 import { primaryButtonClass, secondaryButtonClass } from "@/components/ui";
 
-export function ResetPasswordButton({ userId, userName }: { userId: string; userName: string }) {
+export function ResetPasswordButton({
+  userId,
+  userName,
+  menuItem = false,
+}: {
+  userId: string;
+  userName: string;
+  menuItem?: boolean;
+}) {
   const [open, setOpen] = useState(false);
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -63,17 +73,7 @@ export function ResetPasswordButton({ userId, userName }: { userId: string; user
   }
 
   const titleId = `reset-password-${userId}`;
-
-  return (
-    <>
-      <button
-        type="button"
-        className="inline-flex min-h-11 items-center whitespace-nowrap text-sm font-medium text-steel hover:text-steel-dark"
-        onClick={() => setOpen(true)}
-      >
-        Reset password
-      </button>
-      {open ? (
+  const dialog = open ? (
         <div className="fixed inset-0 z-[80] flex items-center justify-center p-4">
           <button type="button" aria-label="Tutup dialog" className="absolute inset-0 bg-slate-900/40" onClick={close} />
           <div
@@ -139,7 +139,26 @@ export function ResetPasswordButton({ userId, userName }: { userId: string; user
             )}
           </div>
         </div>
-      ) : null}
+  ) : null;
+
+  return (
+    <>
+      <button
+        type="button"
+        role={menuItem ? "menuitem" : undefined}
+        className={
+          menuItem
+            ? actionMenuItemClass
+            : "inline-flex min-h-11 items-center whitespace-nowrap text-sm font-medium text-steel hover:text-steel-dark"
+        }
+        onClick={(event) => {
+          event.stopPropagation();
+          setOpen(true);
+        }}
+      >
+        Reset password
+      </button>
+      {dialog ? createPortal(dialog, document.body) : null}
     </>
   );
 }

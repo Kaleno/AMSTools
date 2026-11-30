@@ -2,9 +2,11 @@ import Link from "next/link";
 import { prisma } from "@/lib/prisma";
 import { requirePermission } from "@/lib/current-user";
 import { formatWibLong } from "@/lib/datetime";
+import { filtersDiffer, searchParam, suratJalanListWhere } from "@/lib/list-search";
 import { remainingItemCount } from "@/lib/shipping";
-import { FilterTabs } from "@/components/filter-tabs";
 import { ClickableRow } from "@/components/clickable-row";
+import { FilterBar } from "@/components/filter-bar";
+import { FilteredEmpty } from "@/components/filtered-empty";
 import { EmptyState, ListSummary, PageHeader, TableWrap, tableClass, tdClass, thClass, theadClass } from "@/components/ui";
 import { ListPager } from "@/components/list-pager";
 import { pageWindow } from "@/lib/pagination";
@@ -13,17 +15,14 @@ import { DocBadge, ShipBadge } from "@/app/(app)/invoices/invoice-badges";
 export default async function SuratJalanListPage({
   searchParams,
 }: {
-  searchParams: Promise<{ status?: string; page?: string }>;
+  searchParams: Promise<{ status?: string; q?: string; page?: string }>;
 }) {
   const current = await requirePermission("canManageSuratJalan");
   const query = await searchParams;
   const status = query.status ?? "semua";
-  const where = {
-    tenantId: current.tenant.id,
-    ...(status === "dikirim" ? { statusPengiriman: "DIKIRIM", invoice: { statusDokumen: "AKTIF" } } : {}),
-    ...(status === "diterima" ? { statusPengiriman: "DITERIMA" } : {}),
-    ...(status === "batal" ? { statusPengiriman: "BATAL" } : {}),
-  };
+  const q = searchParam(query.q);
+  const where = suratJalanListWhere(current.tenant.id, status, q);
+  const filtered = filtersDiffer({ status }, { status: "semua" }, q);
   const totalCount = await prisma.suratJalan.count({ where });
   const paging = pageWindow(query.page, totalCount);
   const rows =
@@ -46,29 +45,35 @@ export default async function SuratJalanListPage({
         });
 
   return (
-    <div>
+    <div className="min-w-0">
       <PageHeader title="Surat Jalan" description="Buat dari detail Invoice. Kirim sekaligus atau sebagian." />
-      <div className="mb-4">
-        <FilterTabs
-          pathname="/surat-jalan"
-          param="status"
-          value={status}
-          options={[
+      <FilterBar
+        searchPlaceholder="Cari no SJ, no PO, atau customer"
+        tabs={{
+          pathname: "/surat-jalan",
+          param: "status",
+          value: status,
+          keep: { q },
+          options: [
             { value: "semua", label: "Semua" },
             { value: "dikirim", label: "Menunggu bukti" },
             { value: "diterima", label: "Diterima" },
             { value: "batal", label: "Batal" },
-          ]}
-        />
-      </div>
+          ],
+        }}
+      />
       {rows.length === 0 ? (
-        <EmptyState title="Belum ada Surat Jalan" hint="Buka Invoice lalu pilih Buat Surat Jalan." />
+        filtered ? (
+          <FilteredEmpty title="Tidak ada surat jalan pada filter ini" resetHref="/surat-jalan" />
+        ) : (
+          <EmptyState title="Belum ada Surat Jalan" hint="Buka Invoice lalu pilih Buat Surat Jalan." />
+        )
       ) : (
         <>
           <ListSummary>{totalCount} surat jalan</ListSummary>
           <div className="space-y-2 md:hidden">
             {rows.map((sj) => (
-              <Link key={sj.id} href={`/surat-jalan/${sj.id}`} className="panel block p-4">
+              <Link key={sj.id} href={`/surat-jalan/${sj.id}`} className="panel block min-w-0 p-4">
                 <div className="flex items-start justify-between gap-3">
                   <div className="min-w-0">
                     <p className="break-all font-semibold text-slate-900">{sj.noSuratJalan}</p>
@@ -128,7 +133,7 @@ export default async function SuratJalanListPage({
               </table>
             </TableWrap>
           </div>
-          <ListPager pathname="/surat-jalan" paging={paging} params={{ status }} />
+          <ListPager pathname="/surat-jalan" paging={paging} params={{ status, q }} />
         </>
       )}
     </div>

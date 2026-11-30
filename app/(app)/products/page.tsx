@@ -2,8 +2,14 @@ import Link from "next/link";
 import { prisma } from "@/lib/prisma";
 import { requirePermission } from "@/lib/current-user";
 import { formatRupiah } from "@/lib/format";
-import { EmptyState, ListSummary, PageHeader, PrimaryLink, SecondaryLink, TableWrap, moneyClass, tableClass, tdClass, thClass, theadClass, trClass } from "@/components/ui";
+import { filteredExportHref, filtersDiffer, productListWhere, searchParam } from "@/lib/list-search";
+import { ActionMenu, ActionMenuLink } from "@/components/action-menu";
+import { ClickableRow } from "@/components/clickable-row";
+import { FilterBar } from "@/components/filter-bar";
+import { FilteredEmpty } from "@/components/filtered-empty";
+import { ListCard } from "@/components/list-card";
 import { ListPager } from "@/components/list-pager";
+import { EmptyState, ListSummary, PageHeader, PrimaryLink, TableWrap, moneyClass, tableClass, tdClass, thClass, theadClass } from "@/components/ui";
 import { pageWindow } from "@/lib/pagination";
 import { DeleteProductButton } from "./delete-button";
 import { ProductImportForm } from "./import-form";
@@ -11,11 +17,12 @@ import { ProductImportForm } from "./import-form";
 export default async function ProductsPage({
   searchParams,
 }: {
-  searchParams: Promise<{ page?: string }>;
+  searchParams: Promise<{ q?: string; page?: string }>;
 }) {
   const current = await requirePermission("canManageMasterData");
   const query = await searchParams;
-  const where = { tenantId: current.tenant.id };
+  const q = searchParam(query.q);
+  const where = productListWhere(current.tenant.id, q);
   const totalCount = await prisma.product.count({ where });
   const paging = pageWindow(query.page, totalCount);
   const products =
@@ -28,49 +35,49 @@ export default async function ProductsPage({
           take: paging.take,
           include: { _count: { select: { invoiceItems: true } } },
         });
+  const filtered = filtersDiffer({}, {}, q);
 
   return (
-    <div>
+    <div className="min-w-0">
       <PageHeader
         showOnMobile
         title="Produk"
         description="Harga default bisa di-override saat buat Invoice."
-        action={
-          <div className="flex w-full flex-wrap gap-2 lg:w-auto">
-            <SecondaryLink href="/products/export">Unduh Excel</SecondaryLink>
-            <PrimaryLink href="/products/new">Tambah produk</PrimaryLink>
-          </div>
-        }
+        action={<PrimaryLink href="/products/new">Tambah produk</PrimaryLink>}
       />
       <div className="mb-4">
         <ProductImportForm />
       </div>
+      <FilterBar searchPlaceholder="Cari nama atau kode" exportHref={filteredExportHref("/products/export", { q })} />
       {products.length === 0 ? (
-        <EmptyState
-          title="Belum ada produk"
-          hint="Tambah barang yang biasa dijual."
-          action={<PrimaryLink href="/products/new">Tambah produk</PrimaryLink>}
-        />
+        filtered ? (
+          <FilteredEmpty title="Tidak ada produk untuk pencarian ini" resetHref="/products" />
+        ) : (
+          <EmptyState
+            title="Belum ada produk"
+            hint="Tambah barang yang biasa dijual."
+            action={<PrimaryLink href="/products/new">Tambah produk</PrimaryLink>}
+          />
+        )
       ) : (
         <>
           <ListSummary>{totalCount} produk</ListSummary>
           <div className="space-y-2 md:hidden">
             {products.map((product) => (
-              <div key={product.id} className="panel p-4">
+              <ListCard
+                key={product.id}
+                href={`/products/${product.id}/edit`}
+                label={`Ubah ${product.namaProduk}`}
+                menu={<ProductActions id={product.id} blocked={product._count.invoiceItems > 0} />}
+              >
                 <div className="flex items-start justify-between gap-3">
-                  <div>
-                    <p className="font-semibold text-slate-900">{product.namaProduk}</p>
-                    <p className="text-xs text-slate-500">{product.kodeProduk || product.satuan}</p>
+                  <div className="min-w-0">
+                    <p className="truncate font-semibold text-slate-900">{product.namaProduk}</p>
+                    <p className="truncate text-xs text-slate-500">{product.kodeProduk || product.satuan}</p>
                   </div>
-                  <p className="text-sm font-semibold tabular-nums text-slate-900">{formatRupiah(product.hargaDefault)}</p>
+                  <p className="shrink-0 text-sm font-semibold tabular-nums text-slate-900">{formatRupiah(product.hargaDefault)}</p>
                 </div>
-                <div className="mt-3 flex items-center gap-3">
-                  <Link href={`/products/${product.id}/edit`} className="text-sm font-medium text-steel hover:text-steel-dark">
-                    Edit
-                  </Link>
-                  <DeleteProductButton id={product.id} disabled={product._count.invoiceItems > 0} />
-                </div>
-              </div>
+              </ListCard>
             ))}
           </div>
           <div className="hidden md:block">
@@ -81,35 +88,45 @@ export default async function ProductsPage({
                     <th className={thClass}>Produk</th>
                     <th className={thClass}>Satuan</th>
                     <th className={`${thClass} text-right`}>Harga default</th>
-                    <th className={thClass} />
+                    <th className={thClass}>
+                      <span className="sr-only">Aksi</span>
+                    </th>
                   </tr>
                 </thead>
                 <tbody>
                   {products.map((product) => (
-                    <tr key={product.id} className={trClass}>
+                    <ClickableRow key={product.id} href={`/products/${product.id}/edit`}>
                       <td className={tdClass}>
-                        <p className="font-medium text-slate-900">{product.namaProduk}</p>
+                        <Link href={`/products/${product.id}/edit`} className="font-medium text-steel hover:text-steel-dark">
+                          {product.namaProduk}
+                        </Link>
                         {product.kodeProduk ? <p className="text-xs text-slate-500">{product.kodeProduk}</p> : null}
                       </td>
                       <td className={tdClass}>{product.satuan}</td>
                       <td className={moneyClass}>{formatRupiah(product.hargaDefault)}</td>
-                      <td className={`${tdClass} pr-12 text-right`}>
-                        <div className="flex justify-end gap-3">
-                          <Link href={`/products/${product.id}/edit`} className="text-sm font-medium text-steel hover:text-steel-dark">
-                            Edit
-                          </Link>
-                          <DeleteProductButton id={product.id} disabled={product._count.invoiceItems > 0} />
+                      <td className={`${tdClass} w-12 text-right`}>
+                        <div className="flex justify-end">
+                          <ProductActions id={product.id} blocked={product._count.invoiceItems > 0} />
                         </div>
                       </td>
-                    </tr>
+                    </ClickableRow>
                   ))}
                 </tbody>
               </table>
             </TableWrap>
           </div>
-          <ListPager pathname="/products" paging={paging} />
+          <ListPager pathname="/products" paging={paging} params={{ q }} />
         </>
       )}
     </div>
+  );
+}
+
+function ProductActions({ id, blocked }: { id: string; blocked: boolean }) {
+  return (
+    <ActionMenu>
+      <ActionMenuLink href={`/products/${id}/edit`}>Ubah</ActionMenuLink>
+      <DeleteProductButton id={id} disabled={blocked} menuItem />
+    </ActionMenu>
   );
 }
