@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useId, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import Link from "next/link";
 import { MoreHorizontal } from "lucide-react";
 
@@ -51,6 +52,7 @@ export function ActionMenu({
 }) {
   const [open, setOpen] = useState(false);
   const [coords, setCoords] = useState<MenuCoords | null>(null);
+  const [mounted, setMounted] = useState(false);
   const buttonRef = useRef<HTMLButtonElement>(null);
   const menuRef = useRef<HTMLDivElement>(null);
   const fromKeyboard = useRef(false);
@@ -61,6 +63,10 @@ export function ActionMenu({
     setCoords(null);
     if (restoreFocus) buttonRef.current?.focus();
   }
+
+  useEffect(() => {
+    setMounted(true);
+  }, []);
 
   useEffect(() => {
     if (!open) return;
@@ -113,30 +119,8 @@ export function ActionMenu({
   }
 
   const visible = open && coords !== null;
-
-  return (
-    <div className="relative" onClick={(event) => event.stopPropagation()}>
-      <button
-        ref={buttonRef}
-        type="button"
-        className={triggerClass}
-        aria-haspopup="menu"
-        aria-expanded={open}
-        aria-controls={menuId}
-        aria-label={label}
-        onClick={() => {
-          if (open) close(false);
-          else setOpen(true);
-        }}
-        onKeyDown={(event) => {
-          if (event.key !== "ArrowDown" && event.key !== "ArrowUp") return;
-          event.preventDefault();
-          fromKeyboard.current = true;
-          setOpen(true);
-        }}
-      >
-        <MoreHorizontal className="h-5 w-5" aria-hidden="true" />
-      </button>
+  const menu = (
+    <>
       {visible && coords ? (
         <button
           type="button"
@@ -174,6 +158,33 @@ export function ActionMenu({
       >
         {children}
       </div>
+    </>
+  );
+
+  return (
+    <div className="relative" onClick={(event) => event.stopPropagation()}>
+      <button
+        ref={buttonRef}
+        type="button"
+        className={triggerClass}
+        aria-haspopup="menu"
+        aria-expanded={open}
+        aria-controls={menuId}
+        aria-label={label}
+        onClick={() => {
+          if (open) close(false);
+          else setOpen(true);
+        }}
+        onKeyDown={(event) => {
+          if (event.key !== "ArrowDown" && event.key !== "ArrowUp") return;
+          event.preventDefault();
+          fromKeyboard.current = true;
+          setOpen(true);
+        }}
+      >
+        <MoreHorizontal className="h-5 w-5" aria-hidden="true" />
+      </button>
+      {mounted ? createPortal(menu, document.body) : null}
     </div>
   );
 }
