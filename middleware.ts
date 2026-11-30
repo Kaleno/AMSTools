@@ -1,5 +1,6 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { SESSION_COOKIE, verifySessionToken } from "@/lib/auth-token";
+import { LOGIN_RESUME_PATH } from "@/lib/session-access";
 import { clearSessionOn } from "@/lib/session-cookie-clear";
 
 const PUBLIC_PATHS = ["/login", "/offline"];
@@ -35,7 +36,10 @@ export async function middleware(request: NextRequest) {
       if (token) {
         const session = await verifySessionToken(token);
         if (session) {
-          return NextResponse.redirect(new URL("/dashboard", request.url));
+          // A signed cookie can still belong to a deactivated user or tenant.
+          // Resume checks MySQL and clears the cookie before /dashboard can
+          // send the browser back here.
+          return NextResponse.redirect(new URL(LOGIN_RESUME_PATH, request.url));
         }
       }
     }
@@ -61,9 +65,10 @@ export async function middleware(request: NextRequest) {
     return response;
   }
 
-  // sessionVersion is checked in getCurrentUser against MySQL, then sent to
-  // /api/auth/clear-session. This middleware runs on the Edge runtime and does
-  // not open the database, so it only checks that the token is signed and current.
+  // Inactive users, inactive tenants, and a stale sessionVersion are decided in
+  // getCurrentUser (Node, with MySQL) and sent to /api/auth/clear-session, which
+  // drops the cookie and redirects to /login. This middleware runs on the Edge
+  // runtime and does not open the database, so it only checks the signature.
   return NextResponse.next();
 }
 

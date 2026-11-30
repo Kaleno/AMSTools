@@ -1,6 +1,7 @@
 import { redirect } from "next/navigation";
 import { getSession, type SessionPayload, type UserRole } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
+import { sessionAccess, sessionClearPath } from "@/lib/session-access";
 import type { Tenant, User } from "@prisma/client";
 
 export type PermissionKey =
@@ -25,10 +26,21 @@ export async function getCurrentUser(): Promise<CurrentUser | null> {
     include: { tenant: true },
   });
 
-  if (!user || !user.isActive) return null;
-  if (user.tenant && !user.tenant.isActive) return null;
-  if (user.sessionVersion !== session.sessionVersion) {
-    redirect("/api/auth/clear-session");
+  const access = sessionAccess(
+    user
+      ? {
+          isActive: user.isActive,
+          sessionVersion: user.sessionVersion,
+          tenant: user.tenant ? { isActive: user.tenant.isActive } : null,
+        }
+      : null,
+    session.sessionVersion,
+  );
+  if (!access.ok) {
+    redirect(sessionClearPath(access.reason));
+  }
+  if (!user) {
+    redirect(sessionClearPath("inactive"));
   }
 
   return {
