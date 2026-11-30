@@ -1,5 +1,14 @@
 import { passwordPolicyMessage } from "@/lib/password-policy";
 
+/**
+ * `changeOwnPassword` does not ask for the current password.
+ * That path is only for an account the server has marked as a forced change.
+ */
+export function unrestrictedPasswordChangeMessage(mustChangePassword: boolean): string | null {
+  if (mustChangePassword) return null;
+  return "Password saat ini wajib diisi. Gunakan menu akun untuk mengganti password.";
+}
+
 export function ownPasswordChangeMessage(input: {
   currentPassword: string;
   newPassword: string;
