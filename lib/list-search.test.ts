@@ -1,16 +1,19 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import {
+  HISTORY_MAX_RANGE_DAYS,
   adminListWhere,
   companyListWhere,
   customerListWhere,
   filteredExportHref,
   filtersDiffer,
+  inclusiveDaySpan,
   invoiceListWhere,
   productListWhere,
   searchParam,
   suratJalanListWhere,
   textContains,
+  textStartsWith,
 } from "./list-search";
 
 test("search text trims and ignores a blank query", () => {
@@ -20,6 +23,15 @@ test("search text trims and ignores a blank query", () => {
   assert.equal(searchParam([" 0812 ", "lain"]), "0812");
   assert.equal(textContains("   "), null);
   assert.deepEqual(textContains(" PO-1 "), { contains: "PO-1" });
+  assert.equal(textStartsWith("   "), null);
+  assert.deepEqual(textStartsWith(" AMS/ "), { startsWith: "AMS/" });
+});
+
+test("inclusive day span and history max range", () => {
+  assert.equal(inclusiveDaySpan("2026-01-01", "2026-01-01"), 1);
+  assert.equal(inclusiveDaySpan("2026-01-01", "2026-01-31"), 31);
+  assert.equal(inclusiveDaySpan("2026-12-01", "2026-11-01"), Number.POSITIVE_INFINITY);
+  assert.equal(HISTORY_MAX_RANGE_DAYS, 366);
 });
 
 test("a list is filtered only when search or a non-default filter is set", () => {
@@ -60,7 +72,7 @@ test("customer, product, company, and admin search stay inside their access scop
 
   assert.deepEqual(productListWhere("tenant-1", "PRD"), {
     tenantId: "tenant-1",
-    OR: [{ namaProduk: { contains: "PRD" } }, { kodeProduk: { contains: "PRD" } }],
+    OR: [{ namaProduk: { contains: "PRD" } }, { kodeProduk: { startsWith: "PRD" } }],
   });
 
   assert.deepEqual(companyListWhere(""), {});
@@ -85,9 +97,9 @@ test("invoice filters combine and unknown values do not invent a status", () => 
     statusPembayaran: { in: ["BELUM_LUNAS", "SEBAGIAN"] },
     statusPengiriman: "SEBAGIAN",
     OR: [
-      { noInvoice: { contains: "PO-9" } },
+      { noInvoice: { startsWith: "PO-9" } },
+      { noPo: { startsWith: "PO-9" } },
       { customer: { namaPt: { contains: "PO-9" } } },
-      { noPo: { contains: "PO-9" } },
     ],
   });
   assert.deepEqual(invoiceListWhere("tenant-1", "foo", "bar", ""), { tenantId: "tenant-1" });
@@ -102,9 +114,9 @@ test("surat jalan search keeps the tenant and the status filter", () => {
   assert.deepEqual(dikirim.AND, [
     {
       OR: [
-        { noSuratJalan: { contains: "SJ-2" } },
-        { noPo: { contains: "SJ-2" } },
-        { invoice: { noPo: { contains: "SJ-2" } } },
+        { noSuratJalan: { startsWith: "SJ-2" } },
+        { noPo: { startsWith: "SJ-2" } },
+        { invoice: { noPo: { startsWith: "SJ-2" } } },
         { invoice: { customer: { namaPt: { contains: "SJ-2" } } } },
       ],
     },

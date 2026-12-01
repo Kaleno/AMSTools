@@ -3,7 +3,6 @@ import { prisma } from "@/lib/prisma";
 import { requirePermission } from "@/lib/current-user";
 import { formatWibLong } from "@/lib/datetime";
 import { filtersDiffer, searchParam, suratJalanListWhere } from "@/lib/list-search";
-import { remainingItemCount } from "@/lib/shipping";
 import { ClickableRow } from "@/components/clickable-row";
 import { FilterBar } from "@/components/filter-bar";
 import { FilteredEmpty } from "@/components/filtered-empty";
@@ -36,10 +35,11 @@ export default async function SuratJalanListPage({
           take: paging.take,
           include: {
             invoice: {
-              include: {
-                customer: true,
-                items: true,
-                suratJalans: { include: { items: true } },
+              select: {
+                noInvoice: true,
+                statusDokumen: true,
+                statusPengiriman: true,
+                customer: { select: { namaPt: true } },
               },
             },
           },
@@ -49,7 +49,7 @@ export default async function SuratJalanListPage({
     <div className="min-w-0">
       <PageHeader title="Surat Jalan" description="Buat dari detail Invoice. Kirim sekaligus atau sebagian." />
       <FilterBar
-        searchPlaceholder="Cari no SJ, no PO, atau customer"
+        searchPlaceholder="Cari no SJ/PO (awalan) atau customer"
         select={{
           param: "status",
           label: "Status",
@@ -81,7 +81,7 @@ export default async function SuratJalanListPage({
                     <p className="mt-1 text-xs text-slate-500">
                       {sj.invoice.noInvoice} · {formatWibLong(sj.tanggalSuratJalan)}
                     </p>
-                    <p className="mt-1 text-xs text-slate-500">{invoiceRemainLabel(sj.invoice)}</p>
+                    <p className="mt-1 text-xs text-slate-500">{invoiceRemainLabel(sj.invoice.statusPengiriman)}</p>
                   </div>
                   <div className="flex shrink-0 flex-col items-end gap-1">
                     {sj.invoice.statusDokumen === "VOID" ? <DocBadge status="VOID" /> : null}
@@ -124,7 +124,7 @@ export default async function SuratJalanListPage({
                       <td className={tdClass}>
                         <div className="flex flex-col gap-1">
                           <ShipBadge status={sj.invoice.statusPengiriman} />
-                          <span className="text-xs text-slate-500">{invoiceRemainLabel(sj.invoice)}</span>
+                          <span className="text-xs text-slate-500">{invoiceRemainLabel(sj.invoice.statusPengiriman)}</span>
                         </div>
                       </td>
                     </ClickableRow>
@@ -140,10 +140,10 @@ export default async function SuratJalanListPage({
   );
 }
 
-function invoiceRemainLabel(invoice: Parameters<typeof remainingItemCount>[0]) {
-  const sisa = remainingItemCount(invoice);
-  if (invoice.statusPengiriman === "TERKIRIM" || sisa === 0) return "Invoice terkirim semua";
-  return `Invoice sisa ${sisa} item`;
+function invoiceRemainLabel(statusPengiriman: string) {
+  if (statusPengiriman === "TERKIRIM") return "Invoice terkirim semua";
+  if (statusPengiriman === "SEBAGIAN") return "Invoice belum terkirim semua";
+  return "Invoice belum dikirim";
 }
 
 function StatusPill({ status }: { status: string }) {

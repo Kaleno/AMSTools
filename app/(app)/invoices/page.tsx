@@ -35,13 +35,8 @@ export default async function InvoicesPage({
   const where = invoiceListWhere(current.tenant.id, status, kirim, q);
   const filtered = filtersDiffer({ status, kirim }, { status: "aktif", kirim: "semua" }, q);
 
-  const summary = await prisma.invoice.aggregate({
-    where,
-    _sum: { grandTotal: true },
-    _count: { _all: true },
-  });
-  const totalCount = summary._count._all;
-  const total = summary._sum.grandTotal ?? 0;
+  // Count only for the pager — avoid sum-scanning the whole filtered set on every load.
+  const totalCount = await prisma.invoice.count({ where });
   const paging = pageWindow(query.page, totalCount);
   const invoices =
     totalCount === 0
@@ -53,6 +48,7 @@ export default async function InvoicesPage({
           take: paging.take,
           include: { customer: true },
         });
+  const pageTotal = invoices.reduce((sum, invoice) => sum + invoice.grandTotal, 0);
 
   return (
     <div className="min-w-0">
@@ -63,7 +59,7 @@ export default async function InvoicesPage({
       />
 
       <FilterBar
-        searchPlaceholder="Cari nomor, customer, atau PO"
+        searchPlaceholder="Cari no invoice/PO (awalan) atau customer"
         selects={[
           {
             param: "status",
@@ -104,7 +100,8 @@ export default async function InvoicesPage({
       ) : (
         <>
           <ListSummary>
-            {totalCount} invoice · <span className="font-semibold tabular-nums text-slate-900">{formatRupiah(total)}</span>
+            {totalCount} invoice · halaman ini{" "}
+            <span className="font-semibold tabular-nums text-slate-900">{formatRupiah(pageTotal)}</span>
           </ListSummary>
           <div className="space-y-2 md:hidden">
             {invoices.map((invoice) => (

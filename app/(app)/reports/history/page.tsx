@@ -4,7 +4,7 @@ import { requirePermission } from "@/lib/current-user";
 import { addWibDays, formatWibLong, parseWibDate, toDateInputValue, wibDateString, wibMonthRange } from "@/lib/datetime";
 import { formatRupiah } from "@/lib/format";
 import { historyInvoiceWhere } from "@/lib/report-filters";
-import { filteredExportHref, filtersDiffer } from "@/lib/list-search";
+import { HISTORY_MAX_RANGE_DAYS, filteredExportHref, filtersDiffer, inclusiveDaySpan } from "@/lib/list-search";
 import { sumGrandTotal } from "@/lib/list-totals";
 import { pageWindow } from "@/lib/pagination";
 import { FilterBar } from "@/components/filter-bar";
@@ -34,8 +34,13 @@ export default async function PurchaseHistoryPage({
   const month = wibMonthRange();
   const defaultFrom = toDateInputValue(month.start);
   const defaultTo = wibDateString();
-  const from = query.from || defaultFrom;
-  const to = query.to || defaultTo;
+  let from = query.from || defaultFrom;
+  let to = query.to || defaultTo;
+  if (to < from) to = from;
+  const rangeClamped = inclusiveDaySpan(from, to) > HISTORY_MAX_RANGE_DAYS;
+  if (rangeClamped) {
+    from = toDateInputValue(addWibDays(to, -(HISTORY_MAX_RANGE_DAYS - 1)));
+  }
   const customerId = query.customerId ?? "";
   const today = wibDateString();
   const last30From = toDateInputValue(addWibDays(today, -29));
@@ -118,6 +123,12 @@ export default async function PurchaseHistoryPage({
         ]}
         exportHref={filteredExportHref("/reports/history/export", { customerId, from, to })}
       />
+
+      {rangeClamped ? (
+        <p className="mb-3 text-sm text-amber-700">
+          Rentang dibatasi maksimal {HISTORY_MAX_RANGE_DAYS} hari (dari {from} sampai {to}).
+        </p>
+      ) : null}
 
       {summaries.length === 0 ? (
         filtered ? (

@@ -3,6 +3,7 @@ import { prisma } from "@/lib/prisma";
 import { requirePermission } from "@/lib/current-user";
 import { parseWibDate, toDateInputValue, wibDateString, wibMonthRange } from "@/lib/datetime";
 import { sisaTagihan } from "@/lib/payment";
+import { HISTORY_MAX_RANGE_DAYS, inclusiveDaySpan } from "@/lib/list-search";
 import { historyInvoiceWhere } from "@/lib/report-filters";
 import { spreadsheetXml } from "@/lib/spreadsheet";
 import { routeFailure } from "@/lib/public-error";
@@ -20,8 +21,15 @@ async function exportHistory(request: Request) {
   const current = await requirePermission("canViewReports");
   const url = new URL(request.url);
   const month = wibMonthRange();
-  const from = url.searchParams.get("from") || toDateInputValue(month.start);
-  const to = url.searchParams.get("to") || wibDateString();
+  let from = url.searchParams.get("from") || toDateInputValue(month.start);
+  let to = url.searchParams.get("to") || wibDateString();
+  if (to < from) to = from;
+  if (inclusiveDaySpan(from, to) > HISTORY_MAX_RANGE_DAYS) {
+    return NextResponse.json(
+      { error: `Rentang export maksimal ${HISTORY_MAX_RANGE_DAYS} hari. Persempit filter tanggal.` },
+      { status: 400 },
+    );
+  }
   const customerId = url.searchParams.get("customerId") ?? "";
   const rangeStart = parseWibDate(from);
   const rangeEnd = new Date(parseWibDate(to).getTime() + 24 * 60 * 60 * 1000);

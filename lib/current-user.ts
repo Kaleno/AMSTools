@@ -1,3 +1,4 @@
+import { cache } from "react";
 import { redirect } from "next/navigation";
 import { getSession, type SessionPayload, type UserRole } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
@@ -17,7 +18,8 @@ export type CurrentUser = {
   tenant: Tenant | null;
 };
 
-export async function getCurrentUser(): Promise<CurrentUser | null> {
+/** One user+tenant fetch per RSC request (layout + requirePermission share this). */
+export const getCurrentUser = cache(async (): Promise<CurrentUser | null> => {
   const session = await getSession();
   if (!session) return null;
 
@@ -55,7 +57,7 @@ export async function getCurrentUser(): Promise<CurrentUser | null> {
     user,
     tenant: user.tenant,
   };
-}
+});
 
 export async function requireUser(): Promise<CurrentUser> {
   const current = await getCurrentUser();
