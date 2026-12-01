@@ -107,7 +107,11 @@ export function ProofForm({ suratJalanId, hasPhotos }: { suratJalanId: string; h
         {fileName ? <p className="break-all text-xs text-slate-500">{fileName}</p> : null}
         {preview ? (
           // eslint-disable-next-line @next/next/no-img-element
-          <img src={preview} alt="Pratinjau bukti" className="max-h-64 w-full rounded-lg border border-slate-200 object-contain sm:max-h-80" />
+          <img
+            src={preview}
+            alt="Pratinjau bukti"
+            className="h-24 w-24 rounded-lg border border-slate-200 object-cover sm:h-28 sm:w-28"
+          />
         ) : null}
         <div className={`[&_button]:min-h-10 [&_button]:w-full lg:[&_button]:w-auto ${busy ? "pointer-events-none opacity-60" : ""}`}>
           <SubmitButton>{hasPhotos ? "Unggah foto" : "Unggah dan tandai diterima"}</SubmitButton>

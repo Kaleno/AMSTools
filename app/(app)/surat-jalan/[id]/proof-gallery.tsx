@@ -74,19 +74,19 @@ export function ProofGallery({ photos }: { photos: ProofPhotoItem[] }) {
 
   return (
     <>
-      <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3">
+      <ul className="flex flex-wrap gap-2">
         {photos.map((photo) => (
-          <li key={photo.id} className="min-w-0">
+          <li key={photo.id} className="w-24 min-w-0 sm:w-28">
             <button
               type="button"
-              className="block w-full overflow-hidden rounded-lg border border-slate-200 bg-slate-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-steel/30"
+              className="block h-24 w-24 overflow-hidden rounded-lg border border-slate-200 bg-slate-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-steel/30 sm:h-28 sm:w-28"
               onClick={() => setActive(photo)}
               aria-label={`Lihat ${photo.label}`}
             >
               {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src={photo.src} alt={photo.label} className="aspect-square w-full object-cover" />
+              <img src={photo.src} alt={photo.label} className="h-full w-full object-cover" />
             </button>
-            <div className="mt-1 flex items-center justify-between gap-2">
+            <div className="mt-1 flex items-center justify-between gap-1">
               <p className="min-w-0 truncate text-xs text-slate-500">{photo.label}</p>
               <ActionMenu label={`Tindakan ${photo.label}`}>
                 <a href={photo.downloadHref} role="menuitem" download className={actionMenuItemClass}>
