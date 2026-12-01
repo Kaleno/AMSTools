@@ -4,6 +4,8 @@ import { requirePermission } from "@/lib/current-user";
 import { formatWibLong } from "@/lib/datetime";
 import { padRows } from "@/lib/print-rows";
 import { CompanyLetterhead } from "../../company-letterhead";
+import { PrintCell } from "../../print-cell";
+import { PrintPreviewFrame } from "../../print-preview-frame";
 import { PrintToolbar } from "../../print-toolbar";
 
 export default async function PrintSuratJalanPage({ params }: { params: Promise<{ id: string }> }) {
@@ -26,6 +28,7 @@ export default async function PrintSuratJalanPage({ params }: { params: Promise<
   return (
     <>
       <PrintToolbar backHref={`/surat-jalan/${sj.id}`} />
+      <PrintPreviewFrame>
       <article className="print-sheet relative border border-black bg-white p-5">
         {batal ? (
           <div className="sj-batal-stamp" aria-hidden="true">
@@ -57,24 +60,44 @@ export default async function PrintSuratJalanPage({ params }: { params: Promise<
 
         <p className="mb-2">Dikirimkan barang - barang sebagai berikut :</p>
 
-        <table>
+        <table className="items">
           <thead>
             <tr>
-              <th style={{ width: 40 }}>No</th>
-              <th>Nama Barang</th>
-              <th style={{ width: 80 }}>Qty</th>
-              <th style={{ width: 80 }}>Satuan</th>
-              <th>Keterangan</th>
+              <th style={{ width: 40 }}>
+                <PrintCell>No</PrintCell>
+              </th>
+              <th>
+                <PrintCell>Nama Barang</PrintCell>
+              </th>
+              <th style={{ width: 80 }}>
+                <PrintCell>Qty</PrintCell>
+              </th>
+              <th style={{ width: 80 }}>
+                <PrintCell>Satuan</PrintCell>
+              </th>
+              <th>
+                <PrintCell>Keterangan</PrintCell>
+              </th>
             </tr>
           </thead>
           <tbody>
             {rows.map((item, index) => (
               <tr key={item?.id ?? `empty-${index}`}>
-                <td>{item ? index + 1 : <span>&nbsp;</span>}</td>
-                <td>{item?.namaProduk ?? ""}</td>
-                <td>{item ? item.qty : ""}</td>
-                <td>{item?.satuan ?? ""}</td>
-                <td>{item?.keterangan ?? ""}</td>
+                <td>
+                  <PrintCell>{item ? index + 1 : null}</PrintCell>
+                </td>
+                <td>
+                  <PrintCell>{item?.namaProduk}</PrintCell>
+                </td>
+                <td>
+                  <PrintCell>{item ? item.qty : null}</PrintCell>
+                </td>
+                <td>
+                  <PrintCell>{item?.satuan}</PrintCell>
+                </td>
+                <td>
+                  <PrintCell>{item?.keterangan}</PrintCell>
+                </td>
               </tr>
             ))}
           </tbody>
@@ -96,6 +119,7 @@ export default async function PrintSuratJalanPage({ params }: { params: Promise<
           </div>
         </div>
       </article>
+      </PrintPreviewFrame>
     </>
   );
 }

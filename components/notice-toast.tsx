@@ -1,24 +1,27 @@
 "use client";
 
-import { Suspense, useEffect, useState } from "react";
-import { usePathname, useRouter, useSearchParams } from "next/navigation";
+import { useEffect, useState } from "react";
+import { usePathname, useRouter } from "next/navigation";
 import { Toast } from "@/components/ui";
 
-function NoticeToastInner() {
-  const params = useSearchParams();
+/**
+ * Reads ?notice= from the URL only after mount so server/client HTML matches
+ * (avoids useSearchParams Suspense hydration noise in the app shell).
+ */
+export function NoticeToast() {
   const pathname = usePathname();
   const router = useRouter();
-  const notice = params.get("notice");
   const [visible, setVisible] = useState<string | null>(null);
 
   useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    const notice = params.get("notice");
     if (!notice) return;
     setVisible(notice);
-    const next = new URLSearchParams(params.toString());
-    next.delete("notice");
-    const query = next.toString();
+    params.delete("notice");
+    const query = params.toString();
     router.replace(query ? `${pathname}?${query}` : pathname, { scroll: false });
-  }, [notice, params, pathname, router]);
+  }, [pathname, router]);
 
   useEffect(() => {
     if (!visible) return;
@@ -28,12 +31,4 @@ function NoticeToastInner() {
 
   if (!visible) return null;
   return <Toast message={visible} />;
-}
-
-export function NoticeToast() {
-  return (
-    <Suspense fallback={null}>
-      <NoticeToastInner />
-    </Suspense>
-  );
 }

@@ -64,30 +64,31 @@ export default async function InvoicesPage({
 
       <FilterBar
         searchPlaceholder="Cari nomor, customer, atau PO"
-        tabs={{
-          pathname: "/invoices",
-          param: "status",
-          value: status,
-          keep: { q, kirim },
-          options: [
-            { value: "aktif", label: "Aktif" },
-            { value: "belum", label: "Belum lunas" },
-            { value: "lunas", label: "Lunas" },
-            { value: "void", label: "Batal" },
-            { value: "semua", label: "Semua" },
-          ],
-        }}
-        select={{
-          param: "kirim",
-          label: "Pengiriman",
-          value: kirim,
-          options: [
-            { value: "semua", label: "Semua" },
-            { value: "belum", label: "Belum dikirim" },
-            { value: "sebagian", label: "Sebagian" },
-            { value: "terkirim", label: "Terkirim" },
-          ],
-        }}
+        selects={[
+          {
+            param: "status",
+            label: "Status",
+            value: status,
+            options: [
+              { value: "aktif", label: "Aktif" },
+              { value: "belum", label: "Belum lunas" },
+              { value: "lunas", label: "Lunas" },
+              { value: "void", label: "Batal" },
+              { value: "semua", label: "Semua" },
+            ],
+          },
+          {
+            param: "kirim",
+            label: "Pengiriman",
+            value: kirim,
+            options: [
+              { value: "semua", label: "Semua" },
+              { value: "belum", label: "Belum dikirim" },
+              { value: "sebagian", label: "Sebagian" },
+              { value: "terkirim", label: "Terkirim" },
+            ],
+          },
+        ]}
       />
 
       {invoices.length === 0 ? (

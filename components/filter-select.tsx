@@ -41,10 +41,10 @@ export function FilterSelect({
         aria-label={label}
         value={current}
         onChange={onChange}
-        className={`${inputClass} min-h-10 min-w-0 flex-1 md:w-52 md:flex-none`}
+        className={`${inputClass} min-h-10 min-w-0 flex-1 bg-white md:w-52 md:flex-none`}
       >
         {options.map((option) => (
-          <option key={option.value} value={option.value}>
+          <option key={option.value || "__all"} value={option.value}>
             {option.label}
           </option>
         ))}

@@ -129,8 +129,13 @@ export default async function DueDatesPage({
                           <p className="text-xs text-slate-500">{formatWibLong(invoice.tanggalInvoice)}</p>
                         </td>
                         <td className={tdClass}>
-                          <p>{invoice.customer.namaPt}</p>
-                          <WhatsAppLink phone={invoice.customer.noTelp} pic={invoice.customer.picName} />
+                          <div className="flex items-start gap-2">
+                            <div className="min-w-0">
+                              <p>{invoice.customer.namaPt}</p>
+                              <p className="text-xs text-slate-500">{invoice.customer.picName || "PIC belum diisi"}</p>
+                            </div>
+                            <WhatsAppLink phone={invoice.customer.noTelp} pic={invoice.customer.picName} compact />
+                          </div>
                         </td>
                         <td className={tdClass}>{invoice.tanggalJatuhTempo ? formatWibLong(invoice.tanggalJatuhTempo) : "—"}</td>
                         <td className={tdClass}>

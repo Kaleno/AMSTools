@@ -19,11 +19,13 @@ export function DetailActionBar({
   place,
   primary,
   secondary,
+  danger,
   menu,
 }: {
   place: DetailActionPlace;
   primary?: React.ReactNode;
   secondary?: React.ReactNode;
+  danger?: React.ReactNode;
   menu?: React.ReactNode;
 }) {
   if (place === "header") {
@@ -31,6 +33,7 @@ export function DetailActionBar({
       <div className={`hidden shrink-0 items-center gap-2 lg:flex ${controlSize}`}>
         {primary}
         {secondary}
+        {danger}
         {menu ? <ActionMenu placement="down">{menu}</ActionMenu> : null}
       </div>
     );
@@ -41,6 +44,7 @@ export function DetailActionBar({
       <div className="flex min-w-0 items-center gap-2">
         {primary ? <div className={growSlot}>{primary}</div> : null}
         {secondary ? <div className={primary ? shrinkSlot : growSlot}>{secondary}</div> : null}
+        {danger ? <div className={shrinkSlot}>{danger}</div> : null}
         {menu ? <ActionMenu placement="up">{menu}</ActionMenu> : null}
       </div>
     </div>

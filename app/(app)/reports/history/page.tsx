@@ -1,16 +1,27 @@
 import Link from "next/link";
 import { prisma } from "@/lib/prisma";
 import { requirePermission } from "@/lib/current-user";
-import { formatWibLong, parseWibDate, toDateInputValue, wibDateString, wibMonthRange } from "@/lib/datetime";
+import { addWibDays, formatWibLong, parseWibDate, toDateInputValue, wibDateString, wibMonthRange } from "@/lib/datetime";
 import { formatRupiah } from "@/lib/format";
 import { historyInvoiceWhere } from "@/lib/report-filters";
-import { filtersDiffer } from "@/lib/list-search";
+import { filteredExportHref, filtersDiffer } from "@/lib/list-search";
 import { sumGrandTotal } from "@/lib/list-totals";
 import { pageWindow } from "@/lib/pagination";
-import { FilterBar, filterSubmitClass } from "@/components/filter-bar";
+import { FilterBar } from "@/components/filter-bar";
 import { FilteredEmpty } from "@/components/filtered-empty";
 import { ListPager } from "@/components/list-pager";
-import { EmptyState, PageHeader, TableWrap, inputClass, moneyClass, primaryButtonClass, tableClass, tdClass, thClass, theadClass, trClass } from "@/components/ui";
+import {
+  EmptyState,
+  ListSummary,
+  PageHeader,
+  TableWrap,
+  moneyClass,
+  tableClass,
+  tdClass,
+  thClass,
+  theadClass,
+  trClass,
+} from "@/components/ui";
 import { PaymentBadge } from "../../invoices/invoice-badges";
 
 export default async function PurchaseHistoryPage({
@@ -26,6 +37,10 @@ export default async function PurchaseHistoryPage({
   const from = query.from || defaultFrom;
   const to = query.to || defaultTo;
   const customerId = query.customerId ?? "";
+  const today = wibDateString();
+  const last30From = toDateInputValue(addWibDays(today, -29));
+  const preset =
+    from === defaultFrom && to === defaultTo ? "bulan" : from === last30From && to === today ? "30" : "";
 
   const rangeStart = parseWibDate(from);
   const rangeEnd = new Date(parseWibDate(to).getTime() + 24 * 60 * 60 * 1000);
@@ -75,45 +90,34 @@ export default async function PurchaseHistoryPage({
     : [];
 
   return (
-    <div className="min-w-0">
+    <div className="min-w-0 pb-24 lg:pb-0">
       <PageHeader title="Riwayat pembelian" description="Ringkasan per customer dan harga historis invoice." />
 
-      <form method="get" className="min-w-0 max-w-full">
-        <FilterBar
-          exportBelow
-          filters={
-            <>
-              <label className="block w-full min-w-0 md:min-w-[16rem] md:flex-1">
-                <span className="mb-1.5 block text-sm font-medium text-slate-700">Customer</span>
-                <select name="customerId" defaultValue={customerId} className={`${inputClass} min-h-10`}>
-                  <option value="">Semua customer</option>
-                  {customers.map((customer) => (
-                    <option key={customer.id} value={customer.id}>
-                      {customer.namaPt}
-                    </option>
-                  ))}
-                </select>
-              </label>
-              <label className="block w-full min-w-0 md:w-40">
-                <span className="mb-1.5 block text-sm font-medium text-slate-700">Dari</span>
-                <input type="date" name="from" defaultValue={from} className={`${inputClass} min-h-10`} />
-              </label>
-              <label className="block w-full min-w-0 md:w-40">
-                <span className="mb-1.5 block text-sm font-medium text-slate-700">Sampai</span>
-                <input type="date" name="to" defaultValue={to} className={`${inputClass} min-h-10`} />
-              </label>
-              <button type="submit" className={`${primaryButtonClass} min-h-10 w-full md:w-auto`}>
-                Tampilkan
-              </button>
-            </>
-          }
-          exportAction={
-            <button type="submit" formAction="/reports/history/export" className={filterSubmitClass}>
-              Unduh Excel
-            </button>
-          }
-        />
-      </form>
+      <FilterBar
+        tabs={{
+          pathname: "/reports/history",
+          value: preset,
+          keep: { customerId: customerId || undefined },
+          options: [
+            { value: "bulan", label: "Bulan ini", params: { from: defaultFrom, to: defaultTo } },
+            { value: "30", label: "30 hari", params: { from: last30From, to: today } },
+          ],
+        }}
+        select={{
+          param: "customerId",
+          label: "Customer",
+          value: customerId,
+          options: [
+            { value: "", label: "Semua customer" },
+            ...customers.map((customer) => ({ value: customer.id, label: customer.namaPt })),
+          ],
+        }}
+        dates={[
+          { param: "from", label: "Dari", value: from },
+          { param: "to", label: "Sampai", value: to },
+        ]}
+        exportHref={filteredExportHref("/reports/history/export", { customerId, from, to })}
+      />
 
       {summaries.length === 0 ? (
         filtered ? (
@@ -124,9 +128,9 @@ export default async function PurchaseHistoryPage({
       ) : (
         <div className="space-y-8">
           <div>
-            <p className="mb-3 text-sm text-slate-500">
+            <ListSummary>
               {summaries.length} customer · <span className="font-semibold tabular-nums text-slate-900">{formatRupiah(total)}</span>
-            </p>
+            </ListSummary>
             <div className="space-y-2 md:hidden">
               {summaryRows.map((row) => (
                 <Link
@@ -145,35 +149,35 @@ export default async function PurchaseHistoryPage({
               ))}
             </div>
             <div className="hidden md:block">
-            <TableWrap>
-              <table className={tableClass}>
-                <thead className={theadClass}>
-                  <tr>
-                    <th className={thClass}>Customer</th>
-                    <th className={thClass}>Frekuensi</th>
-                    <th className={thClass}>Terakhir beli</th>
-                    <th className={`${thClass} text-right`}>Nilai kumulatif</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {summaryRows.map((row) => (
-                    <tr key={row.customerId} className={trClass}>
-                      <td className={tdClass}>
-                        <Link
-                          href={`/reports/history?customerId=${row.customerId}&from=${from}&to=${to}`}
-                          className="font-semibold text-steel hover:text-steel-dark"
-                        >
-                          {row.namaPt}
-                        </Link>
-                      </td>
-                      <td className={tdClass}>{row.count} invoice</td>
-                      <td className={tdClass}>{formatWibLong(row.last)}</td>
-                      <td className={moneyClass}>{formatRupiah(row.total)}</td>
+              <TableWrap>
+                <table className={tableClass}>
+                  <thead className={theadClass}>
+                    <tr>
+                      <th className={thClass}>Customer</th>
+                      <th className={thClass}>Frekuensi</th>
+                      <th className={thClass}>Terakhir beli</th>
+                      <th className={`${thClass} text-right`}>Nilai kumulatif</th>
                     </tr>
-                  ))}
-                </tbody>
-              </table>
-            </TableWrap>
+                  </thead>
+                  <tbody>
+                    {summaryRows.map((row) => (
+                      <tr key={row.customerId} className={trClass}>
+                        <td className={tdClass}>
+                          <Link
+                            href={`/reports/history?customerId=${row.customerId}&from=${from}&to=${to}`}
+                            className="font-semibold text-steel hover:text-steel-dark"
+                          >
+                            {row.namaPt}
+                          </Link>
+                        </td>
+                        <td className={tdClass}>{row.count} invoice</td>
+                        <td className={tdClass}>{formatWibLong(row.last)}</td>
+                        <td className={moneyClass}>{formatRupiah(row.total)}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </TableWrap>
             </div>
             {customerId ? null : (
               <ListPager pathname="/reports/history" paging={summaryPaging} params={{ from, to }} />
@@ -182,12 +186,20 @@ export default async function PurchaseHistoryPage({
 
           {selected ? (
             <section>
-              <h2 className="mb-3 text-base font-semibold text-slate-900">Detail {selected.namaPt}</h2>
+              <div className="mb-3 flex flex-wrap items-end justify-between gap-2">
+                <div className="min-w-0">
+                  <h2 className="text-base font-semibold text-slate-900">Detail {selected.namaPt}</h2>
+                  <p className="text-sm text-slate-500">Invoice aktif pada rentang filter.</p>
+                </div>
+                <Link href={`/reports/history?from=${from}&to=${to}`} className="text-sm font-medium text-steel hover:text-steel-dark">
+                  Semua customer
+                </Link>
+              </div>
               <div className="space-y-3">
                 {invoices.map((invoice) => (
                   <div key={invoice.id} className="panel p-4">
                     <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-                      <div>
+                      <div className="min-w-0">
                         <Link href={`/invoices/${invoice.id}`} className="font-semibold text-steel hover:text-steel-dark">
                           {invoice.noInvoice}
                         </Link>
@@ -212,24 +224,24 @@ export default async function PurchaseHistoryPage({
                       ))}
                     </div>
                     <div className="hidden min-w-0 md:block">
-                      <table className="w-full text-left text-sm">
-                        <thead className="text-xs uppercase tracking-wide text-slate-400">
+                      <table className="w-full border-collapse text-left text-sm">
+                        <thead className="bg-slate-50 text-xs uppercase tracking-wide text-slate-500">
                           <tr>
-                            <th className="py-1 font-semibold">Produk</th>
-                            <th className="py-1 font-semibold">Qty</th>
-                            <th className="py-1 text-right font-semibold">Harga / pcs</th>
-                            <th className="py-1 text-right font-semibold">Total</th>
+                            <th className="px-3 py-2 font-semibold">Produk</th>
+                            <th className="px-3 py-2 font-semibold">Qty</th>
+                            <th className="px-3 py-2 text-right font-semibold">Harga / pcs</th>
+                            <th className="px-3 py-2 text-right font-semibold">Total</th>
                           </tr>
                         </thead>
                         <tbody>
                           {invoice.items.map((item) => (
                             <tr key={item.id} className="border-t border-slate-100">
-                              <td className="py-2">{item.namaProduk}</td>
-                              <td className="py-2">
+                              <td className="px-3 py-2 text-slate-700">{item.namaProduk}</td>
+                              <td className="px-3 py-2 text-slate-700">
                                 {item.qty} {item.satuan}
                               </td>
-                              <td className="py-2 text-right tabular-nums">{formatRupiah(item.hargaSatuan)}</td>
-                              <td className="py-2 text-right tabular-nums">{formatRupiah(item.subtotal)}</td>
+                              <td className="px-3 py-2 text-right tabular-nums text-slate-700">{formatRupiah(item.hargaSatuan)}</td>
+                              <td className="px-3 py-2 text-right font-semibold tabular-nums text-slate-900">{formatRupiah(item.subtotal)}</td>
                             </tr>
                           ))}
                         </tbody>

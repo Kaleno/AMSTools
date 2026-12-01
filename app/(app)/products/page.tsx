@@ -45,9 +45,7 @@ export default async function ProductsPage({
         description="Harga default bisa di-override saat buat Invoice."
         action={<PrimaryLink href="/products/new">Tambah produk</PrimaryLink>}
       />
-      <div className="mb-4">
-        <ProductImportForm />
-      </div>
+      <ProductImportForm templateHref={filteredExportHref("/products/export", { q })} />
       <FilterBar searchPlaceholder="Cari nama atau kode" exportHref={filteredExportHref("/products/export", { q })} />
       {products.length === 0 ? (
         filtered ? (

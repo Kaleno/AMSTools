@@ -5,6 +5,8 @@ import { formatRupiah } from "@/lib/format";
 import { formatWibLong } from "@/lib/datetime";
 import { padRows } from "@/lib/print-rows";
 import { CompanyLetterhead } from "../../company-letterhead";
+import { PrintCell } from "../../print-cell";
+import { PrintPreviewFrame } from "../../print-preview-frame";
 import { PrintToolbar } from "../../print-toolbar";
 
 export default async function PrintInvoicePage({ params }: { params: Promise<{ id: string }> }) {
@@ -21,6 +23,7 @@ export default async function PrintInvoicePage({ params }: { params: Promise<{ i
   return (
     <>
       <PrintToolbar backHref={`/invoices/${invoice.id}`} />
+      <PrintPreviewFrame>
       <article className="print-sheet bg-white p-5">
         <CompanyLetterhead tenant={tenant} className="mb-3" />
 
@@ -50,26 +53,50 @@ export default async function PrintInvoicePage({ params }: { params: Promise<{ i
           </div>
         </div>
 
-        <table>
+        <table className="items">
           <thead>
             <tr>
-              <th style={{ width: 36 }}>No.</th>
-              <th>Nama Barang</th>
-              <th style={{ width: 70 }}>QTY</th>
-              <th style={{ width: 70 }}>Satuan</th>
-              <th style={{ width: 110 }}>Harga / pcs</th>
-              <th style={{ width: 120 }}>Total Harga</th>
+              <th style={{ width: 36 }}>
+                <PrintCell>No.</PrintCell>
+              </th>
+              <th>
+                <PrintCell>Nama Barang</PrintCell>
+              </th>
+              <th style={{ width: 70 }}>
+                <PrintCell>QTY</PrintCell>
+              </th>
+              <th style={{ width: 70 }}>
+                <PrintCell>Satuan</PrintCell>
+              </th>
+              <th style={{ width: 110 }}>
+                <PrintCell>Harga / pcs</PrintCell>
+              </th>
+              <th style={{ width: 120 }}>
+                <PrintCell>Total Harga</PrintCell>
+              </th>
             </tr>
           </thead>
           <tbody>
             {rows.map((item, index) => (
               <tr key={item?.id ?? `empty-${index}`}>
-                <td>{item ? index + 1 : <span>&nbsp;</span>}</td>
-                <td>{item?.namaProduk ?? ""}</td>
-                <td>{item ? item.qty : ""}</td>
-                <td>{item?.satuan ?? ""}</td>
-                <td className="text-right">{item ? formatRupiah(item.hargaSatuan) : ""}</td>
-                <td className="text-right">{item ? formatRupiah(item.subtotal) : ""}</td>
+                <td>
+                  <PrintCell>{item ? index + 1 : null}</PrintCell>
+                </td>
+                <td>
+                  <PrintCell>{item?.namaProduk}</PrintCell>
+                </td>
+                <td>
+                  <PrintCell>{item ? item.qty : null}</PrintCell>
+                </td>
+                <td>
+                  <PrintCell>{item?.satuan}</PrintCell>
+                </td>
+                <td>
+                  <PrintCell align="right">{item ? formatRupiah(item.hargaSatuan) : null}</PrintCell>
+                </td>
+                <td>
+                  <PrintCell align="right">{item ? formatRupiah(item.subtotal) : null}</PrintCell>
+                </td>
               </tr>
             ))}
           </tbody>
@@ -122,6 +149,7 @@ export default async function PrintInvoicePage({ params }: { params: Promise<{ i
           </div>
         </div>
       </article>
+      </PrintPreviewFrame>
     </>
   );
 }

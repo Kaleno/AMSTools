@@ -1,5 +1,12 @@
 import Link from "next/link";
 
+export type FilterTabOption = {
+  value: string;
+  label: string;
+  /** Extra query params merged into the href (e.g. from/to for date presets). */
+  params?: Record<string, string | undefined>;
+};
+
 export function FilterTabs({
   pathname,
   param,
@@ -8,9 +15,10 @@ export function FilterTabs({
   keep,
 }: {
   pathname: string;
-  param: string;
+  /** When set, written as `param=option.value`. Omit when options only use `params`. */
+  param?: string;
   value: string;
-  options: { value: string; label: string }[];
+  options: FilterTabOption[];
   keep?: Record<string, string | undefined>;
 }) {
   return (
@@ -23,8 +31,15 @@ export function FilterTabs({
             params.set(key, kept);
           }
         }
-        params.set(param, option.value);
-        const href = `${pathname}?${params.toString()}`;
+        if (param) params.set(param, option.value);
+        if (option.params) {
+          for (const [key, next] of Object.entries(option.params)) {
+            if (key === "page" || !next) continue;
+            params.set(key, next);
+          }
+        }
+        const query = params.toString();
+        const href = query ? `${pathname}?${query}` : pathname;
         const active = value === option.value;
         return (
           <Link

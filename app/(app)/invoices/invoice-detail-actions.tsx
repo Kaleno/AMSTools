@@ -36,12 +36,12 @@ export function InvoiceDetailActions({
         ) : null
       }
       secondary={<SecondaryLink href={`/print/invoice/${invoiceId}`}>{printActionLabel}</SecondaryLink>}
+      danger={canVoid ? <VoidButton id={invoiceId} /> : null}
       menu={
         <>
           {showSuratJalan ? <ActionMenuLink href={`/invoices/${invoiceId}/surat-jalan/new`}>{suratJalanLabel}</ActionMenuLink> : null}
           {showPayment ? <RecordPaymentButton id={invoiceId} remaining={remaining} today={today} menuItem /> : null}
           <ActionMenuLink href={`/invoices/${invoiceId}/edit`}>{editLabel}</ActionMenuLink>
-          {canVoid ? <VoidButton id={invoiceId} menuItem /> : null}
         </>
       }
     />

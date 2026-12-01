@@ -50,11 +50,10 @@ export default async function SuratJalanListPage({
       <PageHeader title="Surat Jalan" description="Buat dari detail Invoice. Kirim sekaligus atau sebagian." />
       <FilterBar
         searchPlaceholder="Cari no SJ, no PO, atau customer"
-        tabs={{
-          pathname: "/surat-jalan",
+        select={{
           param: "status",
+          label: "Status",
           value: status,
-          keep: { q },
           options: [
             { value: "semua", label: "Semua" },
             { value: "dikirim", label: "Menunggu bukti" },

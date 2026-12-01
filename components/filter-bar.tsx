@@ -1,15 +1,16 @@
 import { Suspense, type ReactNode } from "react";
 import { Download } from "lucide-react";
-import { FilterTabs } from "@/components/filter-tabs";
+import { FilterTabs, type FilterTabOption } from "@/components/filter-tabs";
 import { FilterSelect, type FilterOption } from "@/components/filter-select";
+import { FilterDate } from "@/components/filter-date";
 import { SearchField } from "@/components/search-field";
 import { secondaryButtonClass } from "@/components/ui";
 
 export type TabFilter = {
   pathname: string;
-  param: string;
+  param?: string;
   value: string;
-  options: FilterOption[];
+  options: FilterTabOption[];
   keep?: Record<string, string | undefined>;
 };
 
@@ -20,7 +21,13 @@ export type SelectFilter = {
   options: FilterOption[];
 };
 
-const exportLinkClass =
+export type DateFilter = {
+  param: string;
+  label: string;
+  value: string;
+};
+
+export const exportLinkClass =
   "inline-flex h-10 w-10 shrink-0 items-center justify-center gap-2 rounded-lg border border-slate-200 bg-white text-sm font-semibold text-slate-700 shadow-sm transition hover:bg-slate-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-steel/30 md:w-auto md:px-3.5";
 
 export function ExcelExportLink({ href }: { href: string }) {
@@ -36,6 +43,8 @@ export function FilterBar({
   searchPlaceholder,
   tabs,
   select,
+  selects,
+  dates,
   filters,
   exportHref,
   exportAction,
@@ -44,13 +53,17 @@ export function FilterBar({
   searchPlaceholder?: string;
   tabs?: TabFilter;
   select?: SelectFilter;
+  selects?: SelectFilter[];
+  dates?: DateFilter[];
   filters?: ReactNode;
   exportHref?: string;
   exportAction?: ReactNode;
   exportBelow?: boolean;
 }) {
+  const selectList = selects?.length ? selects : select ? [select] : [];
+  const dateList = dates ?? [];
   const exportNode = exportAction ?? (exportHref ? <ExcelExportLink href={exportHref} /> : null);
-  const hasFilters = Boolean(tabs || select || filters);
+  const hasFilters = Boolean(tabs || selectList.length || dateList.length || filters);
   const searchNode = searchPlaceholder ? (
     <div className="w-full min-w-0 md:w-72 md:shrink-0">
       <Suspense fallback={<div className="h-10 w-full rounded-lg bg-slate-100" />}>
@@ -71,13 +84,20 @@ export function FilterBar({
           />
         </div>
       ) : null}
-      {select ? (
-        <div className="min-w-0 shrink-0 md:max-w-full">
+      {selectList.map((item) => (
+        <div key={item.param} className="min-w-0 shrink-0 md:max-w-full">
           <Suspense fallback={<div className="h-10 w-full rounded-lg bg-slate-100 md:w-64" />}>
-            <FilterSelect param={select.param} label={select.label} value={select.value} options={select.options} />
+            <FilterSelect param={item.param} label={item.label} value={item.value} options={item.options} />
           </Suspense>
         </div>
-      ) : null}
+      ))}
+      {dateList.map((item) => (
+        <div key={item.param} className="min-w-0 shrink-0 md:max-w-full">
+          <Suspense fallback={<div className="h-10 w-full rounded-lg bg-slate-100 md:w-52" />}>
+            <FilterDate param={item.param} label={item.label} value={item.value} />
+          </Suspense>
+        </div>
+      ))}
       {filters}
     </div>
   ) : null;
