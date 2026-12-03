@@ -1,6 +1,7 @@
 import type { CurrentUser } from "@/lib/current-user";
 import { getNavItems } from "@/lib/nav";
 import { roleLabel } from "@/lib/roles";
+import { DaySessionGuard } from "@/components/day-session-guard";
 import { ShellFrame } from "@/components/shell-frame";
 
 export function AppShell({
@@ -16,6 +17,7 @@ export function AppShell({
 
   return (
     <ShellFrame brand={current.tenant?.namaPt ?? "Platform"} userName={current.session.name} role={`${role} · ${scope}`} items={items}>
+      <DaySessionGuard />
       {children}
     </ShellFrame>
   );

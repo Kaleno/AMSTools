@@ -3,7 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { prisma } from "@/lib/prisma";
-import { PublicError, actionErrorMessage } from "@/lib/public-error";
+import { actionErrorMessage } from "@/lib/public-error";
 import { requirePermission } from "@/lib/current-user";
 
 export type ActionState = { error: string | null };
@@ -57,8 +57,8 @@ export async function updateCustomer(id: string, _prev: ActionState, formData: F
   }
 
   try {
-    await prisma.customer.update({
-      where: { id },
+    const updated = await prisma.customer.updateMany({
+      where: { id, tenantId: current.tenant.id },
       data: {
         namaPt,
         picName: str(formData, "picName") || null,
@@ -69,6 +69,7 @@ export async function updateCustomer(id: string, _prev: ActionState, formData: F
         catatan: str(formData, "catatan") || null,
       },
     });
+    if (updated.count !== 1) return { error: "Customer tidak ditemukan." };
   } catch (error) {
     return { error: actionErrorMessage(error, "customer.update", "Gagal menyimpan customer.") };
   }
@@ -77,20 +78,24 @@ export async function updateCustomer(id: string, _prev: ActionState, formData: F
   redirect(`/customers?notice=${encodeURIComponent("Customer tersimpan.")}`);
 }
 
-export async function deleteCustomer(id: string) {
+export async function deleteCustomer(id: string): Promise<{ error: string | null }> {
   const current = await requirePermission("canManageMasterData");
   const existing = await prisma.customer.findFirst({
     where: { id, tenantId: current.tenant.id },
     include: { _count: { select: { invoices: true } } },
   });
-  if (!existing) return;
+  if (!existing) return { error: "Customer tidak ditemukan." };
   if (existing._count.invoices > 0) {
-    return;
+    return { error: "Customer ini punya invoice, jadi tidak bisa dihapus." };
   }
   try {
-    await prisma.customer.delete({ where: { id } });
+    const deleted = await prisma.customer.deleteMany({
+      where: { id, tenantId: current.tenant.id },
+    });
+    if (deleted.count !== 1) return { error: "Customer tidak ditemukan." };
   } catch (error) {
-    throw new PublicError(actionErrorMessage(error, "customer.delete", "Gagal menghapus customer."));
+    return { error: actionErrorMessage(error, "customer.delete", "Gagal menghapus customer.") };
   }
   revalidatePath("/customers");
+  return { error: null };
 }

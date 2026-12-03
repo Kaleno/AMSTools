@@ -28,7 +28,10 @@ describe("session access", () => {
       ok: false,
       reason: "inactive",
     });
-    assert.equal(sessionClearPath("inactive"), "/api/auth/clear-session?reason=inactive");
+    assert.equal(
+      sessionClearPath("inactive", "tok"),
+      "/api/auth/clear-session?t=tok&reason=inactive",
+    );
   });
 
   it("prefers the inactive reason when a deactivate also bumped the version", () => {
@@ -40,7 +43,7 @@ describe("session access", () => {
 
   it("keeps the password-change logout when only the version moved", () => {
     assert.deepEqual(sessionAccess(active, 1), { ok: false, reason: "password" });
-    assert.equal(sessionClearPath("password"), "/api/auth/clear-session");
+    assert.equal(sessionClearPath("password", "tok"), "/api/auth/clear-session?t=tok");
   });
 });
 
@@ -55,6 +58,16 @@ describe("cleared session login url", () => {
     const url = clearedSessionLoginUrl("http://localhost/api/auth/clear-session?reason=inactive");
     assert.equal(url.pathname, "/login");
     assert.equal(url.searchParams.get("reason"), null);
+  });
+
+  it("honors an explicit reason hint from a verified clear-session token", () => {
+    const url = clearedSessionLoginUrl("http://localhost/api/auth/clear-session", "inactive");
+    assert.equal(url.searchParams.get("reason"), null);
+  });
+
+  it("shows the day notice after a calendar-day logout", () => {
+    const url = clearedSessionLoginUrl("http://localhost/api/auth/clear-session?reason=day", "day");
+    assert.equal(url.searchParams.get("reason"), "day");
   });
 });
 

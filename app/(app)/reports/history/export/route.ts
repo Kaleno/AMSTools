@@ -21,7 +21,7 @@ async function exportHistory(request: Request) {
   const current = await requirePermission("canViewReports");
   const url = new URL(request.url);
   const month = wibMonthRange();
-  let from = url.searchParams.get("from") || toDateInputValue(month.start);
+  const from = url.searchParams.get("from") || toDateInputValue(month.start);
   let to = url.searchParams.get("to") || wibDateString();
   if (to < from) to = from;
   if (inclusiveDaySpan(from, to) > HISTORY_MAX_RANGE_DAYS) {

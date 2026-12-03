@@ -146,14 +146,19 @@
   text-transform: uppercase;
 }
 
-/* Signature plus a ~35×20mm materai. Gap is the clear space between the date and the name. */
+/* Signature plus a ~35×20mm materai. Gap is the clear space for paraf/stempel. */
 .invoice-sign-box {
   box-sizing: border-box;
   min-width: 45mm;
 }
 
-.invoice-sign-gap {
+.print-sign-gap {
   height: 30mm;
+}
+
+/* Surat jalan: paraf only, no materai. */
+.sj-sign-gap {
+  height: 20mm;
 }
 
 @media print {

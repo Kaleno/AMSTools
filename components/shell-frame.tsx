@@ -175,7 +175,8 @@ export function ShellFrame({
               <Link
                 key={item.href}
                 href={item.href}
-                className={`flex min-w-0 flex-1 flex-col items-center justify-center gap-0.5 text-[10px] ${active ? "font-semibold text-steel" : "font-medium text-slate-400"}`}
+                aria-current={active ? "page" : undefined}
+                className={`flex min-w-0 flex-1 flex-col items-center justify-center gap-0.5 text-[11px] ${active ? "font-semibold text-steel" : "font-medium text-slate-400"}`}
               >
                 <Icon className="h-5 w-5" strokeWidth={active ? 2.25 : 1.75} />
                 {tabLabel(item)}
@@ -185,7 +186,9 @@ export function ShellFrame({
           {moreItems.length > 0 ? (
             <button
               type="button"
-              className={`flex min-w-0 flex-1 flex-col items-center justify-center gap-0.5 text-[10px] ${moreOpen || moreActive ? "font-semibold text-steel" : "font-medium text-slate-400"}`}
+              aria-expanded={moreOpen}
+              aria-haspopup="dialog"
+              className={`flex min-w-0 flex-1 flex-col items-center justify-center gap-0.5 text-[11px] ${moreOpen || moreActive ? "font-semibold text-steel" : "font-medium text-slate-400"}`}
               onClick={() => setMoreOpen((value) => !value)}
             >
               <MoreHorizontal className="h-5 w-5" strokeWidth={moreOpen || moreActive ? 2.25 : 1.75} />

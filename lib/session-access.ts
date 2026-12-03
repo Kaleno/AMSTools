@@ -4,14 +4,14 @@ export type SessionAccount = {
   tenant: { isActive: boolean } | null;
 };
 
-export type SessionBlockReason = "inactive" | "password";
+export type SessionBlockReason = "inactive" | "password" | "day";
 
 export type SessionAccess = { ok: true } | { ok: false; reason: SessionBlockReason };
 
 /**
  * A signed cookie is not an active account. Deactivated users and tenants, and
  * a missing user, must lose the cookie. A version mismatch is the existing
- * password-change logout.
+ * password-change logout. Calendar day is checked separately via loginDay.
  */
 export function sessionAccess(account: SessionAccount | null, tokenVersion: number): SessionAccess {
   if (!account || !account.isActive || (account.tenant != null && !account.tenant.isActive)) {
@@ -23,19 +23,27 @@ export function sessionAccess(account: SessionAccount | null, tokenVersion: numb
   return { ok: true };
 }
 
-export function sessionClearPath(reason: SessionBlockReason) {
-  if (reason === "inactive") return "/api/auth/clear-session?reason=inactive";
-  return "/api/auth/clear-session";
+export function sessionClearPath(reason: SessionBlockReason, token: string) {
+  const params = new URLSearchParams({ t: token });
+  if (reason === "inactive") params.set("reason", "inactive");
+  if (reason === "day") params.set("reason", "day");
+  return `/api/auth/clear-session?${params.toString()}`;
 }
 
 /** Login still holding a signed cookie. The database check runs here before /dashboard. */
 export const LOGIN_RESUME_PATH = "/api/auth/resume";
 
-export function clearedSessionLoginUrl(requestUrl: string) {
+export function clearedSessionLoginUrl(requestUrl: string, reasonHint?: SessionBlockReason | null) {
   const incoming = new URL(requestUrl);
   const loginUrl = new URL("/login", incoming);
-  if (incoming.searchParams.get("reason") !== "inactive") {
+  const fromQuery = incoming.searchParams.get("reason");
+  const reason: SessionBlockReason =
+    reasonHint ??
+    (fromQuery === "inactive" ? "inactive" : fromQuery === "day" ? "day" : "password");
+  if (reason === "password") {
     loginUrl.searchParams.set("reason", "password");
+  } else if (reason === "day") {
+    loginUrl.searchParams.set("reason", "day");
   }
   return loginUrl;
 }

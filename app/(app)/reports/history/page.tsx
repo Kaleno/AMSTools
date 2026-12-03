@@ -142,7 +142,7 @@ export default async function PurchaseHistoryPage({
             <ListSummary>
               {summaries.length} customer · <span className="font-semibold tabular-nums text-slate-900">{formatRupiah(total)}</span>
             </ListSummary>
-            <div className="space-y-2 md:hidden">
+            <div className="space-y-2 lg:hidden">
               {summaryRows.map((row) => (
                 <Link
                   key={row.customerId}
@@ -159,7 +159,7 @@ export default async function PurchaseHistoryPage({
                 </Link>
               ))}
             </div>
-            <div className="hidden md:block">
+            <div className="hidden lg:block">
               <TableWrap>
                 <table className={tableClass}>
                   <thead className={theadClass}>
@@ -221,7 +221,7 @@ export default async function PurchaseHistoryPage({
                         <span className="font-semibold tabular-nums">{formatRupiah(invoice.grandTotal)}</span>
                       </div>
                     </div>
-                    <div className="space-y-2 md:hidden">
+                    <div className="space-y-2 lg:hidden">
                       {invoice.items.map((item) => (
                         <div key={item.id} className="rounded-lg border border-slate-200 px-3 py-2 text-sm">
                           <div className="flex items-start justify-between gap-3">

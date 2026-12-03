@@ -1,6 +1,6 @@
 "use client";
 
-import { useActionState, useEffect, useMemo, useRef, useState } from "react";
+import { useActionState, useEffect, useId, useMemo, useRef, useState } from "react";
 import type { Customer, Product } from "@prisma/client";
 import { calcInvoice, lineSubtotal } from "@/lib/invoice-calc";
 import { formatRupiah } from "@/lib/format";
@@ -138,7 +138,7 @@ export function InvoiceForm({
   const creditZero = metode === "CREDIT" && totals.grandTotal === 0;
 
   return (
-    <form action={formAction} className="space-y-4 pb-32 lg:space-y-6 lg:pb-0">
+    <form action={formAction} className="space-y-4 pb-40 lg:space-y-6 lg:pb-0">
       <input type="hidden" name="itemsJson" value={JSON.stringify(lines.map(({ id, productId, qty, hargaSatuan }) => ({ id, productId, qty, hargaSatuan })))} />
       <ErrorText message={state?.error} />
 
@@ -234,7 +234,7 @@ export function InvoiceForm({
             </button>
           )}
         </div>
-        <div className="space-y-3 md:hidden">
+        <div className="space-y-3 lg:hidden">
           {lines.map((line) => (
             <div key={line.key} className="rounded-lg border border-slate-200 p-3">
               <ProductPicker
@@ -272,7 +272,7 @@ export function InvoiceForm({
                 {readOnly || line.locked ? null : (
                   <button
                     type="button"
-                    className="shrink-0 px-2 py-2 text-sm font-medium text-rose-600"
+                    className="min-h-10 shrink-0 px-3 py-2 text-sm font-medium text-rose-600"
                     onClick={() => setLines((current) => current.filter((item) => item.key !== line.key))}
                   >
                     Hapus
@@ -282,7 +282,7 @@ export function InvoiceForm({
             </div>
           ))}
         </div>
-        <div className="hidden overflow-x-auto md:block">
+        <div className="hidden overflow-x-auto lg:block">
           <table className="w-full text-left text-sm">
             <thead className="text-slate-500">
               <tr>
@@ -417,14 +417,34 @@ export function InvoiceForm({
         </div>
       </section>
 
-      <div className="above-tabbar fixed inset-x-0 z-30 flex items-center justify-between gap-3 border-t border-slate-200 bg-white px-4 py-3 shadow-lg lg:hidden">
-        <div className="min-w-0">
-          <p className="text-[11px] font-semibold uppercase tracking-wide text-slate-400">Total tagihan</p>
-          <p className="text-lg font-semibold tabular-nums text-slate-900">{formatRupiah(totals.grandTotal)}</p>
-          {creditZero ? <p className="text-[11px] leading-snug text-slate-500">Rp0 dianggap lunas</p> : null}
+      <div className="above-tabbar fixed inset-x-0 z-30 border-t border-slate-200 bg-white px-4 py-3 shadow-lg lg:hidden">
+        <div className="mb-2 space-y-1 text-xs text-slate-600">
+          <div className="flex justify-between gap-3">
+            <span>Sub Total</span>
+            <span className="tabular-nums">{formatRupiah(totals.subtotal)}</span>
+          </div>
+          {useDiskon ? (
+            <div className="flex justify-between gap-3">
+              <span>Diskon</span>
+              <span className="tabular-nums">-{formatRupiah(totals.diskonAmount)}</span>
+            </div>
+          ) : null}
+          {usePpn ? (
+            <div className="flex justify-between gap-3">
+              <span>PPN {ppnPercentage}%</span>
+              <span className="tabular-nums">{formatRupiah(totals.ppnAmount)}</span>
+            </div>
+          ) : null}
         </div>
-        <div className="shrink-0">
-          <SubmitButton>{submitLabel}</SubmitButton>
+        <div className="flex items-center justify-between gap-3">
+          <div className="min-w-0">
+            <p className="text-[11px] font-semibold uppercase tracking-wide text-slate-400">Total tagihan</p>
+            <p className="text-lg font-semibold tabular-nums text-slate-900">{formatRupiah(totals.grandTotal)}</p>
+            {creditZero ? <p className="text-[11px] leading-snug text-slate-500">Rp0 dianggap lunas</p> : null}
+          </div>
+          <div className="shrink-0">
+            <SubmitButton>{submitLabel}</SubmitButton>
+          </div>
         </div>
       </div>
 
@@ -441,14 +461,17 @@ function ProductPicker({
   value,
   disabled,
   onChange,
+  id,
 }: {
   products: Product[];
   value: string;
   disabled?: boolean;
   onChange: (productId: string) => void;
+  id?: string;
 }) {
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState("");
+  const listId = useId();
   const anchorRef = useRef<HTMLDivElement>(null);
   const [rect, setRect] = useState<{ top: number; left: number; width: number } | null>(null);
   const selected = products.find((product) => product.id === value);
@@ -487,6 +510,12 @@ function ProductPicker({
       }}
     >
       <input
+        id={id}
+        role="combobox"
+        aria-expanded={open}
+        aria-controls={listId}
+        aria-autocomplete="list"
+        autoComplete="off"
         value={open ? query : selected?.namaProduk ?? ""}
         placeholder="Cari produk"
         disabled={disabled}
@@ -503,17 +532,21 @@ function ProductPicker({
       />
       {open && !disabled && rect ? (
         <ul
+          id={listId}
+          role="listbox"
           className="fixed z-[80] max-h-56 overflow-auto rounded-lg border border-slate-200 bg-white py-1 shadow-lg"
           style={{ top: rect.top, left: rect.left, width: rect.width }}
         >
           {filtered.length === 0 ? (
-            <li className="px-3 py-2 text-sm text-slate-500">Tidak ada produk.</li>
+            <li className="px-3 py-2 text-sm text-slate-500" role="option" aria-selected="false" aria-disabled="true">
+              Tidak ada produk.
+            </li>
           ) : (
             filtered.slice(0, 30).map((product) => (
-              <li key={product.id}>
+              <li key={product.id} role="option" aria-selected={product.id === value}>
                 <button
                   type="button"
-                  className="flex w-full items-baseline justify-between gap-3 px-3 py-2 text-left text-sm hover:bg-slate-50"
+                  className="flex min-h-10 w-full items-baseline justify-between gap-3 px-3 py-2 text-left text-sm hover:bg-slate-50"
                   onMouseDown={(event) => event.preventDefault()}
                   onClick={() => {
                     onChange(product.id);
@@ -537,14 +570,17 @@ function CustomerPicker({
   value,
   disabled,
   onChange,
+  id,
 }: {
   customers: Customer[];
   value: string;
   disabled?: boolean;
   onChange: (customerId: string) => void;
+  id?: string;
 }) {
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState("");
+  const listId = useId();
   const anchorRef = useRef<HTMLDivElement>(null);
   const [rect, setRect] = useState<{ top: number; left: number; width: number } | null>(null);
   const selected = customers.find((customer) => customer.id === value);
@@ -586,6 +622,12 @@ function CustomerPicker({
       }}
     >
       <input
+        id={id}
+        role="combobox"
+        aria-expanded={open}
+        aria-controls={listId}
+        aria-autocomplete="list"
+        autoComplete="off"
         value={open ? query : selected?.namaPt ?? ""}
         placeholder="Cari nama, PIC, atau telepon"
         disabled={disabled}
@@ -603,17 +645,21 @@ function CustomerPicker({
       />
       {open && !disabled && rect ? (
         <ul
+          id={listId}
+          role="listbox"
           className="fixed z-[80] max-h-56 overflow-auto rounded-lg border border-slate-200 bg-white py-1 shadow-lg"
           style={{ top: rect.top, left: rect.left, width: rect.width }}
         >
           {filtered.length === 0 ? (
-            <li className="px-3 py-2 text-sm text-slate-500">Tidak ada customer.</li>
+            <li className="px-3 py-2 text-sm text-slate-500" role="option" aria-selected="false" aria-disabled="true">
+              Tidak ada customer.
+            </li>
           ) : (
             filtered.map((customer) => (
-              <li key={customer.id}>
+              <li key={customer.id} role="option" aria-selected={customer.id === value}>
                 <button
                   type="button"
-                  className="flex w-full items-baseline justify-between gap-3 px-3 py-2 text-left text-sm hover:bg-slate-50"
+                  className="flex min-h-10 w-full items-baseline justify-between gap-3 px-3 py-2 text-left text-sm hover:bg-slate-50"
                   onMouseDown={(event) => event.preventDefault()}
                   onClick={() => {
                     onChange(customer.id);

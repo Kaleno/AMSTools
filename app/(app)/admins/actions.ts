@@ -91,8 +91,8 @@ export async function updateAdmin(adminId: string, _prev: ActionState, formData:
   }
 
   try {
-    await prisma.user.update({
-      where: { id: admin.id },
+    const updated = await prisma.user.updateMany({
+      where: { id: admin.id, tenantId: current.tenant!.id, role: "ADMIN" },
       data: {
         name,
         email,
@@ -106,6 +106,7 @@ export async function updateAdmin(adminId: string, _prev: ActionState, formData:
           : {}),
       },
     });
+    if (updated.count !== 1) return { error: "Admin tidak ditemukan." };
   } catch (error) {
     return {
       error: actionErrorMessage(error, "admin.update", "Gagal menyimpan admin.", {
@@ -125,10 +126,11 @@ export async function toggleAdminActive(adminId: string) {
   });
   if (!admin) return;
   try {
-    await prisma.user.update({
-      where: { id: admin.id },
+    const updated = await prisma.user.updateMany({
+      where: { id: admin.id, tenantId: current.tenant!.id, role: "ADMIN" },
       data: nextAdminActiveState(admin.isActive),
     });
+    if (updated.count !== 1) return;
   } catch (error) {
     throw new PublicError(actionErrorMessage(error, "admin.toggle", "Gagal mengubah status admin."));
   }

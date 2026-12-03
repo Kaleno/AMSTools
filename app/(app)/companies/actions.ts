@@ -131,16 +131,18 @@ export async function updateCompany(tenantId: string, _prev: ActionState, formDa
   }
 
   try {
-    await prisma.$transaction([
-      prisma.tenant.update({
+    await prisma.$transaction(async (tx) => {
+      const tenantUpdated = await tx.tenant.updateMany({
         where: { id: tenantId },
         data: { namaPt, tagline: tagline || null, alamatPt, telpPt, kotaSurat },
-      }),
-      prisma.user.update({
-        where: { id: owner.id },
+      });
+      if (tenantUpdated.count !== 1) throw new PublicError("Perusahaan tidak ditemukan.");
+      const ownerUpdated = await tx.user.updateMany({
+        where: { id: owner.id, tenantId, role: "OWNER" },
         data,
-      }),
-    ]);
+      });
+      if (ownerUpdated.count !== 1) throw new PublicError("Owner tidak ditemukan.");
+    });
   } catch (error) {
     return {
       error: actionErrorMessage(error, "company.update", "Gagal menyimpan perusahaan.", {

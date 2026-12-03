@@ -1,5 +1,11 @@
 import { cookies } from "next/headers";
-import { sessionCookieOptions, signSession, type UserRole } from "@/lib/auth-token";
+import {
+  sessionCookieOptions,
+  sessionMaxAgeSeconds,
+  signSession,
+  type UserRole,
+} from "@/lib/auth-token";
+import { wibDateString } from "@/lib/datetime";
 
 export function sessionClaims(user: {
   id: string;
@@ -16,6 +22,7 @@ export function sessionClaims(user: {
     role: user.role as UserRole,
     tenantId: user.tenantId,
     sessionVersion: user.sessionVersion,
+    loginDay: wibDateString(),
   };
 }
 
@@ -27,8 +34,9 @@ export async function setSessionCookie(user: {
   tenantId: string | null;
   sessionVersion: number;
 }) {
-  const token = await signSession(sessionClaims(user));
-  const { name, ...options } = sessionCookieOptions();
+  const maxAge = sessionMaxAgeSeconds();
+  const token = await signSession(sessionClaims(user), maxAge);
+  const { name, ...options } = sessionCookieOptions(maxAge);
   const cookieStore = await cookies();
   cookieStore.set(name, token, options);
 }

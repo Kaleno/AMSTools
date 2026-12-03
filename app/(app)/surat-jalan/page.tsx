@@ -71,7 +71,7 @@ export default async function SuratJalanListPage({
       ) : (
         <>
           <ListSummary>{totalCount} surat jalan</ListSummary>
-          <div className="space-y-2 md:hidden">
+          <div className="space-y-2 lg:hidden">
             {rows.map((sj) => (
               <Link key={sj.id} href={`/surat-jalan/${sj.id}`} className="panel block min-w-0 p-4">
                 <div className="flex items-start justify-between gap-3">
@@ -91,7 +91,7 @@ export default async function SuratJalanListPage({
               </Link>
             ))}
           </div>
-          <div className="hidden md:block">
+          <div className="hidden lg:block">
             <TableWrap>
               <table className={tableClass}>
                 <thead className={theadClass}>

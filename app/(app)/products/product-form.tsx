@@ -8,7 +8,7 @@ import { Field, inputClass } from "@/components/ui";
 
 const initial: ActionState = { error: null };
 
-const SATUAN = ["Pcs", "Box", "Dus", "Pack", "Unit", "Set", "Kg"];
+const SATUAN = ["Pcs", "Box", "Dus", "Pack", "Unit", "Set", "Kg", "Pasang", "Roll", "Lusin"];
 
 export function ProductForm({
   action,

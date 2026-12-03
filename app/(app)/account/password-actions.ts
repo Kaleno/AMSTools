@@ -37,13 +37,18 @@ export async function changePersonalPassword(_prev: ActionState, formData: FormD
 
   let updated;
   try {
-    updated = await prisma.user.update({
-      where: { id: current.user.id },
+    const passwordHash = await bcrypt.hash(newPassword, 12);
+    const touched = await prisma.user.updateMany({
+      where: { id: current.user.id, tenantId: current.user.tenantId },
       data: {
-        passwordHash: await bcrypt.hash(newPassword, 12),
+        passwordHash,
         mustChangePassword: false,
         sessionVersion: { increment: 1 },
       },
+    });
+    if (touched.count !== 1) return { error: "Pengguna tidak ditemukan." };
+    updated = await prisma.user.findFirstOrThrow({
+      where: { id: current.user.id, tenantId: current.user.tenantId },
     });
     await setSessionCookie(updated);
   } catch (error) {

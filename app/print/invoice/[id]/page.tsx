@@ -143,7 +143,7 @@ export default async function PrintInvoicePage({ params }: { params: Promise<{ i
               <p>
                 {tenant.kotaSurat}, {formatWibLong(invoice.tanggalInvoice)}
               </p>
-              <div className="invoice-sign-gap" />
+              <div className="print-sign-gap" />
               <p>( {tenant.invoiceSignatory} )</p>
             </div>
           </div>

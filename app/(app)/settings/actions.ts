@@ -71,37 +71,43 @@ export async function updateSettings(_prev: ActionState, formData: FormData): Pr
       currentMatches,
     });
     if (message) return { error: message };
-    const updated = await prisma.user.update({
-      where: { id: current.user.id },
+    const passwordHash = await bcrypt.hash(newPassword, 12);
+    const passwordUpdated = await prisma.user.updateMany({
+      where: { id: current.user.id, tenantId },
       data: {
-        passwordHash: await bcrypt.hash(newPassword, 12),
+        passwordHash,
         mustChangePassword: false,
         sessionVersion: { increment: 1 },
       },
     });
+    if (passwordUpdated.count !== 1) return { error: "Pengguna tidak ditemukan." };
+    const updated = await prisma.user.findFirstOrThrow({
+      where: { id: current.user.id, tenantId },
+    });
     await setSessionCookie(updated);
     }
 
-    await prisma.tenant.update({
-    where: { id: tenantId },
-    data: {
-      namaPt,
-      tagline: tagline || null,
-      alamatPt,
-      telpPt,
-      npwpPt: npwpPt || null,
-      kotaSurat,
-      invoicePrefix,
-      productPrefix,
-      bankInfo: bankInfo || null,
-      invoiceSignatory,
-      invoiceFooterNote: invoiceFooterNote || null,
-      sjFooterNote: sjFooterNote || null,
-      ppnPercentage,
-      dashboardDueDays: dueDays,
-      ...(logoUrl ? { logoUrl } : {}),
-    },
-  });
+    const tenantUpdated = await prisma.tenant.updateMany({
+      where: { id: tenantId },
+      data: {
+        namaPt,
+        tagline: tagline || null,
+        alamatPt,
+        telpPt,
+        npwpPt: npwpPt || null,
+        kotaSurat,
+        invoicePrefix,
+        productPrefix,
+        bankInfo: bankInfo || null,
+        invoiceSignatory,
+        invoiceFooterNote: invoiceFooterNote || null,
+        sjFooterNote: sjFooterNote || null,
+        ppnPercentage,
+        dashboardDueDays: dueDays,
+        ...(logoUrl ? { logoUrl } : {}),
+      },
+    });
+    if (tenantUpdated.count !== 1) return { error: "Perusahaan tidak ditemukan." };
 
   revalidatePath("/settings");
   revalidatePath("/dashboard");

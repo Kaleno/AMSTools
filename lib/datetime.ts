@@ -63,3 +63,23 @@ export function daysDiffWib(from: Date, to: Date) {
   const b = Date.parse(`${wibDateString(to)}T00:00:00+07:00`);
   return Math.round((b - a) / (24 * 60 * 60 * 1000));
 }
+
+/** Seconds until the next WIB calendar midnight (at least 1). */
+export function secondsUntilNextWibMidnight(now = new Date()) {
+  const todayStart = parseWibDate(wibDateString(now)).getTime();
+  const nextMidnight = todayStart + 24 * 60 * 60 * 1000;
+  return Math.max(1, Math.ceil((nextMidnight - now.getTime()) / 1000));
+}
+
+/** Milliseconds until the next WIB calendar midnight (at least 1). */
+export function msUntilNextWibMidnight(now = new Date()) {
+  return secondsUntilNextWibMidnight(now) * 1000;
+}
+
+export function isWibLoginDay(value: unknown): value is string {
+  return typeof value === "string" && /^\d{4}-\d{2}-\d{2}$/.test(value);
+}
+
+export function isSessionLoginDayCurrent(loginDay: string, now = new Date()) {
+  return isWibLoginDay(loginDay) && loginDay === wibDateString(now);
+}

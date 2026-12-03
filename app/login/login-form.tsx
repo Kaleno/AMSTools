@@ -19,6 +19,8 @@ export function LoginForm() {
   const reason = searchParams.get("reason");
 
   useEffect(() => {
+    // Prefill email only. Never restore password from storage.
+    setPassword("");
     try {
       const saved = window.localStorage.getItem(REMEMBER_EMAIL_KEY);
       if (saved) {
@@ -96,18 +98,26 @@ export function LoginForm() {
           onChange={(e) => setPassword(e.target.value)}
         />
       </div>
-      <label className="flex items-center gap-2 text-sm text-slate-700">
-        <input
-          type="checkbox"
-          checked={remember}
-          onChange={(e) => setRemember(e.target.checked)}
-          className="h-4 w-4 rounded border-slate-300 text-steel focus:ring-steel/30"
-        />
-        Ingat saya
-      </label>
+      <div className="space-y-1">
+        <label className="flex items-center gap-2 text-sm text-slate-700">
+          <input
+            type="checkbox"
+            checked={remember}
+            onChange={(e) => setRemember(e.target.checked)}
+            className="h-4 w-4 rounded border-slate-300 text-steel focus:ring-steel/30"
+          />
+          Ingat saya
+        </label>
+        <p className="pl-6 text-xs text-slate-500">Mengingat email di perangkat ini saja. Password tetap diketik manual.</p>
+      </div>
       {reason === "password" && !error ? (
         <p className="rounded-lg bg-amber-50 px-3 py-2 text-sm text-amber-800">
           Sesi berakhir karena password diubah. Masuk kembali dengan password baru.
+        </p>
+      ) : null}
+      {reason === "day" && !error ? (
+        <p className="rounded-lg bg-amber-50 px-3 py-2 text-sm text-amber-800">
+          Sesi berakhir karena hari sudah berganti. Silakan masuk kembali.
         </p>
       ) : null}
       {error ? (

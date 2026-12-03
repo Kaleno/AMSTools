@@ -27,14 +27,17 @@ export async function applyPasswordReset(actor: PasswordResetActor, targetId: st
     return { error: "Password sementara gagal dibuat. Coba lagi." };
   }
 
-  await prisma.user.update({
-    where: { id: target.id },
+  const updated = await prisma.user.updateMany({
+    where: { id: target.id, tenantId: target.tenantId, role: target.role },
     data: {
       passwordHash: await bcrypt.hash(temporaryPassword, 12),
       mustChangePassword: true,
       sessionVersion: { increment: 1 },
     },
   });
+  if (updated.count !== 1) {
+    return { error: "Akun tidak ditemukan." };
+  }
 
   return { error: null, temporaryPassword };
 }

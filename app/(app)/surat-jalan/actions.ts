@@ -137,13 +137,14 @@ export async function createSuratJalan(invoiceId: string, _prev: ActionState, fo
       });
 
       const refreshed = await tx.invoice.findFirstOrThrow({
-        where: { id: invoice.id },
+        where: { id: invoice.id, tenantId: current.tenant.id },
         include: { items: true, suratJalans: { include: { items: true } } },
       });
-      await tx.invoice.update({
-        where: { id: invoice.id },
+      const statusUpdate = await tx.invoice.updateMany({
+        where: { id: invoice.id, tenantId: current.tenant.id },
         data: { statusPengiriman: computeStatusPengiriman(refreshed) },
       });
+      if (statusUpdate.count !== 1) throw new PublicError("Invoice tidak ditemukan.");
       return sj;
     });
 
@@ -194,8 +195,8 @@ export async function cancelSuratJalan(suratJalanId: string, formData: FormData)
       });
       if (blocked) throw new PublicError(blocked);
 
-      await tx.suratJalan.update({
-        where: { id: fresh.id },
+      const cancelled = await tx.suratJalan.updateMany({
+        where: { id: fresh.id, tenantId: tenant.id },
         data: {
           statusPengiriman: "BATAL",
           alasanBatal: alasan,
@@ -203,15 +204,17 @@ export async function cancelSuratJalan(suratJalanId: string, formData: FormData)
           batalById: current.user.id,
         },
       });
+      if (cancelled.count !== 1) throw new PublicError("Surat Jalan tidak ditemukan.");
 
       const refreshed = await tx.invoice.findFirstOrThrow({
-        where: { id: fresh.invoiceId },
+        where: { id: fresh.invoiceId, tenantId: tenant.id },
         include: { items: true, suratJalans: { include: { items: true } } },
       });
-      await tx.invoice.update({
-        where: { id: fresh.invoiceId },
+      const statusUpdate = await tx.invoice.updateMany({
+        where: { id: fresh.invoiceId, tenantId: tenant.id },
         data: { statusPengiriman: computeStatusPengiriman(refreshed) },
       });
+      if (statusUpdate.count !== 1) throw new PublicError("Invoice tidak ditemukan.");
     });
   } catch (error) {
     return { error: actionErrorMessage(error, "surat-jalan.cancel", "Gagal membatalkan Surat Jalan.") };
@@ -277,14 +280,15 @@ export async function uploadProof(suratJalanId: string, _prev: ActionState, form
           createdById: current.user.id,
         },
       });
-      await tx.suratJalan.update({
-        where: { id: fresh.id },
+      const proofUpdate = await tx.suratJalan.updateMany({
+        where: { id: fresh.id, tenantId: current.tenant.id },
         data: {
           buktiTerimaUrl: fresh.buktiTerimaUrl ?? saved.path,
           statusPengiriman: "DITERIMA",
           ...(fresh.tanggalDiterima ? {} : { tanggalDiterima: new Date() }),
         },
       });
+      if (proofUpdate.count !== 1) throw new PublicError("Surat Jalan tidak ditemukan.");
     });
   } catch (error) {
     if (savedPath) await deleteProofFile(savedPath).catch(() => undefined);
@@ -320,7 +324,10 @@ export async function deleteProofPhoto(photoId: string): Promise<ActionState> {
         where: { id: photo.id, tenantId: current.tenant.id },
       });
       if (!fresh) throw new PublicError("Foto tidak ditemukan.");
-      await tx.suratJalanPhoto.delete({ where: { id: fresh.id } });
+      const deleted = await tx.suratJalanPhoto.deleteMany({
+        where: { id: fresh.id, tenantId: current.tenant.id },
+      });
+      if (deleted.count !== 1) throw new PublicError("Foto tidak ditemukan.");
       const owner = await tx.suratJalan.findFirst({
         where: { id: fresh.suratJalanId, tenantId: current.tenant.id },
         select: { buktiTerimaUrl: true },
@@ -331,10 +338,11 @@ export async function deleteProofPhoto(photoId: string): Promise<ActionState> {
           orderBy: { createdAt: "asc" },
           select: { path: true },
         });
-        await tx.suratJalan.update({
-          where: { id: fresh.suratJalanId },
+        const coverUpdate = await tx.suratJalan.updateMany({
+          where: { id: fresh.suratJalanId, tenantId: current.tenant.id },
           data: { buktiTerimaUrl: next?.path ?? null },
         });
+        if (coverUpdate.count !== 1) throw new PublicError("Surat Jalan tidak ditemukan.");
       }
     });
   } catch (error) {

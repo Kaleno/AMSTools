@@ -31,10 +31,22 @@ export function DetailActionBar({
   if (place === "header") {
     return (
       <div className={`hidden shrink-0 items-center gap-2 lg:flex ${controlSize}`}>
-        {primary}
-        {secondary}
-        {danger}
-        {menu ? <ActionMenu placement="down">{menu}</ActionMenu> : null}
+        {primary ? (
+          <div key="primary" className={shrinkSlot}>
+            {primary}
+          </div>
+        ) : null}
+        {secondary ? (
+          <div key="secondary" className={shrinkSlot}>
+            {secondary}
+          </div>
+        ) : null}
+        {danger ? (
+          <div key="danger" className={shrinkSlot}>
+            {danger}
+          </div>
+        ) : null}
+        {menu ? <ActionMenu key="menu" placement="down">{menu}</ActionMenu> : null}
       </div>
     );
   }

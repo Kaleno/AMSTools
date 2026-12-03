@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef } from "react";
+import { Children, cloneElement, isValidElement, useEffect, useId, useRef } from "react";
 import Link from "next/link";
 import { useFormStatus } from "react-dom";
 import { ChevronLeft } from "lucide-react";
@@ -21,7 +21,8 @@ export const successButtonClass = primaryButtonClass;
 export const inputClass =
   "w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-900 shadow-sm outline-none transition placeholder:text-slate-400 focus:border-steel focus:ring-2 focus:ring-steel/20 disabled:bg-slate-50 disabled:text-slate-500";
 
-export const tableClass = "w-full min-w-[720px] border-collapse text-left";
+/** Desktop/list tables only render at lg+; avoid forcing horizontal scroll on tablet. */
+export const tableClass = "w-full border-collapse text-left";
 export const theadClass = "bg-slate-50";
 export const thClass =
   "whitespace-nowrap px-4 py-3 text-left text-xs font-semibold uppercase tracking-wide text-slate-500";
@@ -101,11 +102,23 @@ export function EmptyState({
 }
 
 export function Field({ label, children }: { label: string; children: React.ReactNode }) {
+  const autoId = useId();
+  const child = Children.count(children) === 1 && isValidElement(children) ? children : null;
+  const childId =
+    child && typeof (child.props as { id?: unknown }).id === "string"
+      ? ((child.props as { id: string }).id as string)
+      : undefined;
+  const id = childId ?? autoId;
+  const content = child
+    ? cloneElement(child as React.ReactElement<{ id?: string }>, { id })
+    : children;
   return (
-    <label className="block">
-      <span className="mb-1.5 block text-sm font-medium text-slate-700">{label}</span>
-      {children}
-    </label>
+    <div className="block">
+      <label htmlFor={id} className="mb-1.5 block text-sm font-medium text-slate-700">
+        {label}
+      </label>
+      {content}
+    </div>
   );
 }
 
@@ -168,7 +181,7 @@ export function MetaGrid({ items }: { items: { label: string; value: React.React
 
 export function Toast({ message }: { message: string }) {
   return (
-    <div className="pointer-events-none fixed bottom-4 right-4 z-[70] max-w-sm rounded-lg bg-slate-900 px-4 py-3 text-sm font-medium text-white shadow-lg">
+    <div className="pointer-events-none fixed bottom-[calc(3.5rem+env(safe-area-inset-bottom))] right-4 z-[70] max-w-sm rounded-lg bg-slate-900 px-4 py-3 text-sm font-medium text-white shadow-lg lg:bottom-4">
       {message}
     </div>
   );

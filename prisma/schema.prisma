@@ -263,3 +263,10 @@ model SuratJalanItem {
   qty        Float
   keterangan String?
 }
+
+// Shared login failure counters (works across Node processes).
+model LoginThrottle {
+  key     String   @id @db.VarChar(400)
+  count   Int      @default(0)
+  resetAt DateTime
+}

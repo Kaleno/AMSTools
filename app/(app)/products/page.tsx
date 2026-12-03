@@ -60,7 +60,7 @@ export default async function ProductsPage({
       ) : (
         <>
           <ListSummary>{totalCount} produk</ListSummary>
-          <div className="space-y-2 md:hidden">
+          <div className="space-y-2 lg:hidden">
             {products.map((product) => (
               <ListCard
                 key={product.id}
@@ -78,7 +78,7 @@ export default async function ProductsPage({
               </ListCard>
             ))}
           </div>
-          <div className="hidden md:block">
+          <div className="hidden lg:block">
             <TableWrap>
               <table className={tableClass}>
                 <thead className={theadClass}>

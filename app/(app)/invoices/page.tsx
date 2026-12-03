@@ -103,7 +103,7 @@ export default async function InvoicesPage({
             {totalCount} invoice · halaman ini{" "}
             <span className="font-semibold tabular-nums text-slate-900">{formatRupiah(pageTotal)}</span>
           </ListSummary>
-          <div className="space-y-2 md:hidden">
+          <div className="space-y-2 lg:hidden">
             {invoices.map((invoice) => (
               <Link key={invoice.id} href={`/invoices/${invoice.id}`} className="panel block min-w-0 p-4">
                 <div className="flex items-start justify-between gap-3">
@@ -135,7 +135,7 @@ export default async function InvoicesPage({
               </Link>
             ))}
           </div>
-          <div className="hidden md:block">
+          <div className="hidden lg:block">
             <TableWrap>
               <table className="w-full table-fixed border-collapse text-left">
                 <colgroup>

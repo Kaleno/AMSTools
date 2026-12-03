@@ -1,10 +1,15 @@
 import { NextResponse } from "next/server";
 import bcrypt from "bcryptjs";
 import { prisma } from "@/lib/prisma";
-import { SESSION_MAX_AGE, SESSION_REMEMBER_MAX_AGE, sessionCookieOptions, signSession } from "@/lib/auth";
+import { sessionCookieOptions, sessionMaxAgeSeconds, signSession } from "@/lib/auth";
 import { sessionClaims } from "@/lib/session-cookie";
 import { DUMMY_PASSWORD_HASH, LOGIN_FAILURE_MESSAGE, LOGIN_RATE_LIMIT_MESSAGE, loginIsRejected } from "@/lib/login-guard";
-import { clientAddress, loginRateLimiter } from "@/lib/login-rate-limit";
+import {
+  checkLoginThrottle,
+  clearLoginThrottle,
+  clientAddress,
+  recordLoginThrottleFailure,
+} from "@/lib/login-rate-limit";
 import { logServerError } from "@/lib/public-error";
 
 export async function POST(request: Request) {
@@ -17,14 +22,14 @@ export async function POST(request: Request) {
     }
     const email = body.email?.trim().toLowerCase();
     const password = body.password ?? "";
-    const remember = body.remember === true;
+    // `remember` is client-only (email autofill). Session always ends at next WIB midnight.
 
     if (!email || !password) {
       return NextResponse.json({ error: "Email dan password wajib diisi." }, { status: 400 });
     }
 
     const ip = clientAddress(request.headers);
-    const limited = loginRateLimiter.check(ip, email);
+    const limited = await checkLoginThrottle(ip, email);
     if (limited.limited) {
       return NextResponse.json(
         { error: LOGIN_RATE_LIMIT_MESSAGE },
@@ -50,13 +55,13 @@ export async function POST(request: Request) {
         passwordMatches,
       )
     ) {
-      loginRateLimiter.recordFailure(ip, email);
+      await recordLoginThrottleFailure(ip, email);
       return NextResponse.json({ error: LOGIN_FAILURE_MESSAGE }, { status: 401 });
     }
 
-    loginRateLimiter.clear(ip, email);
+    await clearLoginThrottle(ip, email);
 
-    const maxAge = remember ? SESSION_REMEMBER_MAX_AGE : SESSION_MAX_AGE;
+    const maxAge = sessionMaxAgeSeconds();
     const token = await signSession(sessionClaims(user), maxAge);
     const response = NextResponse.json({
       ok: true,

@@ -109,12 +109,12 @@ export default async function PrintSuratJalanPage({ params }: { params: Promise<
         <div className="mt-10 flex justify-between px-6">
           <div className="w-40 text-center">
             <p>Diterima Oleh</p>
-            <div className="h-12" />
+            <div className="sj-sign-gap" />
             <p className="border-t border-black pt-1">&nbsp;</p>
           </div>
           <div className="w-40 text-center">
             <p>Dibuat Oleh</p>
-            <div className="h-12" />
+            <div className="sj-sign-gap" />
             <p className="border-t border-black pt-1">&nbsp;</p>
           </div>
         </div>

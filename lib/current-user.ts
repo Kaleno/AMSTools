@@ -2,6 +2,8 @@ import { cache } from "react";
 import { redirect } from "next/navigation";
 import { getSession, type SessionPayload, type UserRole } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
+import { signClearSessionToken } from "@/lib/clear-session-token";
+import { isSessionLoginDayCurrent } from "@/lib/datetime";
 import { sessionAccess, sessionClearPath } from "@/lib/session-access";
 import type { Tenant, User } from "@prisma/client";
 
@@ -23,6 +25,10 @@ export const getCurrentUser = cache(async (): Promise<CurrentUser | null> => {
   const session = await getSession();
   if (!session) return null;
 
+  if (!isSessionLoginDayCurrent(session.loginDay)) {
+    redirect(sessionClearPath("day", await signClearSessionToken("day")));
+  }
+
   const user = await prisma.user.findUnique({
     where: { id: session.sub },
     include: { tenant: true },
@@ -39,10 +45,10 @@ export const getCurrentUser = cache(async (): Promise<CurrentUser | null> => {
     session.sessionVersion,
   );
   if (!access.ok) {
-    redirect(sessionClearPath(access.reason));
+    redirect(sessionClearPath(access.reason, await signClearSessionToken(access.reason)));
   }
   if (!user) {
-    redirect(sessionClearPath("inactive"));
+    redirect(sessionClearPath("inactive", await signClearSessionToken("inactive")));
   }
 
   return {

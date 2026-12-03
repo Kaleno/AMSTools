@@ -76,7 +76,7 @@ export function ProductImportForm({ templateHref }: { templateHref: string }) {
               {valid.filter((row) => row.action === "create").length} baru ·{" "}
               {valid.filter((row) => row.action === "update").length} update · {invalid.length} error
             </p>
-            <div className="divide-y divide-slate-100 rounded-lg border border-slate-200 md:hidden">
+            <div className="divide-y divide-slate-100 rounded-lg border border-slate-200 lg:hidden">
               {preview.map((row) => (
                 <div key={`${row.line}-${row.kodeProduk}`} className="px-3 py-2.5 text-sm">
                   <div className="flex items-start justify-between gap-2">
@@ -92,7 +92,7 @@ export function ProductImportForm({ templateHref }: { templateHref: string }) {
                 </div>
               ))}
             </div>
-            <div className="hidden max-h-64 overflow-auto rounded-lg border border-slate-200 text-sm md:block">
+            <div className="hidden max-h-64 overflow-auto rounded-lg border border-slate-200 text-sm lg:block">
               <table className="w-full text-left">
                 <thead className="sticky top-0 bg-slate-50 text-xs uppercase tracking-wide text-slate-500">
                   <tr>

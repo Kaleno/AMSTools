@@ -25,6 +25,7 @@ function current(role: UserRole, flags: Partial<User> = {}): CurrentUser {
       role,
       tenantId: user.tenantId,
       sessionVersion: 0,
+      loginDay: "2026-12-03",
     },
     user,
     tenant: null,

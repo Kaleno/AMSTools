@@ -5,7 +5,7 @@ import { requirePermission } from "@/lib/current-user";
 import { formatWibLong } from "@/lib/datetime";
 import { CustomerBlock } from "@/components/customer-block";
 import { detailActionPageClass } from "@/components/detail-action-bar";
-import { BackLink, MetaGrid, PageHeader, StatusRow, tableClass, tdClass, thClass, theadClass, trClass } from "@/components/ui";
+import { BackLink, MetaGrid, PageHeader, StatusRow, TableWrap, tableClass, tdClass, thClass, theadClass, trClass } from "@/components/ui";
 import { DocBadge } from "@/app/(app)/invoices/invoice-badges";
 import { StatusBadge } from "@/components/status-badge";
 import { PROOF_MAX_PHOTOS, proofMediaUrl } from "@/lib/proof-photo";
@@ -142,7 +142,7 @@ export default async function SuratJalanDetailPage({ params }: { params: Promise
       </section>
 
       <div className="panel order-2 overflow-hidden lg:order-1">
-        <div className="divide-y divide-slate-100 md:hidden">
+        <div className="divide-y divide-slate-100 lg:hidden">
           {sj.items.map((item) => (
             <div key={item.id} className="flex items-center justify-between gap-3 px-4 py-3">
               <div className="min-w-0">
@@ -155,27 +155,29 @@ export default async function SuratJalanDetailPage({ params }: { params: Promise
             </div>
           ))}
         </div>
-        <div className="hidden md:block">
-        <table className={tableClass}>
-          <thead className={theadClass}>
-            <tr>
-              <th className={thClass}>Nama Barang</th>
-              <th className={thClass}>Qty</th>
-              <th className={thClass}>Satuan</th>
-              <th className={thClass}>Keterangan</th>
-            </tr>
-          </thead>
-          <tbody>
-            {sj.items.map((item) => (
-              <tr key={item.id} className={trClass}>
-                <td className={tdClass}>{item.namaProduk}</td>
-                <td className={`${tdClass} tabular-nums`}>{item.qty}</td>
-                <td className={tdClass}>{item.satuan}</td>
-                <td className={tdClass}>{item.keterangan || "—"}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
+        <div className="hidden lg:block">
+          <TableWrap>
+            <table className={tableClass}>
+              <thead className={theadClass}>
+                <tr>
+                  <th className={thClass}>Nama Barang</th>
+                  <th className={thClass}>Qty</th>
+                  <th className={thClass}>Satuan</th>
+                  <th className={thClass}>Keterangan</th>
+                </tr>
+              </thead>
+              <tbody>
+                {sj.items.map((item) => (
+                  <tr key={item.id} className={trClass}>
+                    <td className={tdClass}>{item.namaProduk}</td>
+                    <td className={`${tdClass} tabular-nums`}>{item.qty}</td>
+                    <td className={tdClass}>{item.satuan}</td>
+                    <td className={tdClass}>{item.keterangan || "—"}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </TableWrap>
         </div>
       </div>
       </div>

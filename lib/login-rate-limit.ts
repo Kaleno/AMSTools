@@ -1,7 +1,13 @@
+import { prisma } from "@/lib/prisma";
+
 export const LOGIN_ATTEMPT_LIMIT = 5;
 export const LOGIN_ATTEMPT_WINDOW_MS = 15 * 60 * 1000;
 
 type Bucket = { count: number; resetAt: number };
+
+function throttleKey(ip: string, email: string) {
+  return `${ip}\n${email.trim().toLowerCase()}`.slice(0, 400);
+}
 
 export function createLoginRateLimiter(options?: {
   limit?: number;
@@ -13,10 +19,6 @@ export function createLoginRateLimiter(options?: {
   const now = options?.now ?? Date.now;
   const hits = new Map<string, Bucket>();
 
-  function id(ip: string, email: string) {
-    return `${ip}\n${email.trim().toLowerCase()}`;
-  }
-
   function live(bucket: Bucket | undefined) {
     if (!bucket || now() >= bucket.resetAt) return undefined;
     return bucket;
@@ -24,7 +26,7 @@ export function createLoginRateLimiter(options?: {
 
   return {
     check(ip: string, email: string) {
-      const bucket = live(hits.get(id(ip, email)));
+      const bucket = live(hits.get(throttleKey(ip, email)));
       if (!bucket || bucket.count < limit) {
         return { limited: false, retryAfterSeconds: 0 };
       }
@@ -32,7 +34,7 @@ export function createLoginRateLimiter(options?: {
       return { limited: true, retryAfterSeconds };
     },
     recordFailure(ip: string, email: string) {
-      const key = id(ip, email);
+      const key = throttleKey(ip, email);
       const time = now();
       const bucket = live(hits.get(key));
       if (!bucket) {
@@ -47,13 +49,55 @@ export function createLoginRateLimiter(options?: {
       }
     },
     clear(ip: string, email: string) {
-      hits.delete(id(ip, email));
+      hits.delete(throttleKey(ip, email));
     },
   };
 }
 
-/** Process-local counters. A restart clears them. One Node process does not see another's counts. */
+/** In-memory helper for unit tests. Production login uses the DB helpers below. */
 export const loginRateLimiter = createLoginRateLimiter();
+
+export async function checkLoginThrottle(ip: string, email: string) {
+  const key = throttleKey(ip, email);
+  const row = await prisma.loginThrottle.findUnique({ where: { key } });
+  const now = Date.now();
+  if (!row || row.resetAt.getTime() <= now) {
+    return { limited: false, retryAfterSeconds: 0 };
+  }
+  if (row.count < LOGIN_ATTEMPT_LIMIT) {
+    return { limited: false, retryAfterSeconds: 0 };
+  }
+  return {
+    limited: true,
+    retryAfterSeconds: Math.max(1, Math.ceil((row.resetAt.getTime() - now) / 1000)),
+  };
+}
+
+export async function recordLoginThrottleFailure(ip: string, email: string) {
+  const key = throttleKey(ip, email);
+  const now = new Date();
+  const resetAt = new Date(now.getTime() + LOGIN_ATTEMPT_WINDOW_MS);
+
+  await prisma.$transaction(async (tx) => {
+    const row = await tx.loginThrottle.findUnique({ where: { key } });
+    if (!row || row.resetAt.getTime() <= now.getTime()) {
+      await tx.loginThrottle.upsert({
+        where: { key },
+        create: { key, count: 1, resetAt },
+        update: { count: 1, resetAt },
+      });
+      return;
+    }
+    await tx.loginThrottle.update({
+      where: { key },
+      data: { count: { increment: 1 } },
+    });
+  });
+}
+
+export async function clearLoginThrottle(ip: string, email: string) {
+  await prisma.loginThrottle.deleteMany({ where: { key: throttleKey(ip, email) } });
+}
 
 export function clientAddress(headers: { get(name: string): string | null }): string {
   const forwarded = headers.get("x-forwarded-for");

@@ -148,7 +148,7 @@ export function SuratJalanForm({
           </div>
         </div>
 
-        <div className="divide-y divide-slate-100 md:hidden">
+        <div className="divide-y divide-slate-100 lg:hidden">
           {rows.map((row) => {
             const checked = Boolean(selected[row.id]);
             const qtyLocked = checked && row.remaining === 1;
@@ -203,8 +203,8 @@ export function SuratJalanForm({
           })}
         </div>
 
-        <div className="hidden overflow-x-auto md:block">
-          <table className="w-full min-w-[820px] text-left text-sm">
+        <div className="hidden overflow-x-auto lg:block">
+          <table className="w-full text-left text-sm">
             <thead className="bg-steel-tint text-slate-600">
               <tr>
                 <th className="w-12 px-4 py-3 font-medium">

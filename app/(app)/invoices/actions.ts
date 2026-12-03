@@ -194,36 +194,50 @@ export async function createInvoice(_prev: ActionState, formData: FormData): Pro
       await buildTotals(current.tenant.id, lines, formData);
     const payment = paymentFields(formData, totals.grandTotal, current.user.id);
 
-    await prisma.invoice.create({
-      data: {
-        tenantId: current.tenant.id,
-        noInvoice,
-        noPo: str(formData, "noPo") || null,
-        tanggalInvoice: parseWibDate(tanggal),
-        customerId,
-        ...payment,
-        usePpn,
-        ppnRateApplied: ppnRate,
-        useDiskon,
-        diskonPersen,
-        diskonNominal,
-        diskonAmount: totals.diskonAmount,
-        subtotal: totals.subtotal,
-        ppnAmount: totals.ppnAmount,
-        grandTotal: totals.grandTotal,
-        catatan: str(formData, "catatan") || null,
-        createdById: current.user.id,
-        items: {
-          create: resolved.map((line) => ({
-            productId: line.productId,
-            namaProduk: line.namaProduk,
-            satuan: line.satuan,
-            qty: line.qty,
-            hargaSatuan: line.hargaSatuan,
-            subtotal: line.subtotal,
-          })),
+    await prisma.$transaction(async (tx) => {
+      const ownedCustomer = await tx.customer.findFirst({
+        where: { id: customerId, tenantId: current.tenant.id },
+        select: { id: true },
+      });
+      if (!ownedCustomer) throw new PublicError("Customer tidak ditemukan.");
+
+      const taken = await tx.invoice.findFirst({
+        where: { tenantId: current.tenant.id, noInvoice },
+        select: { id: true },
+      });
+      if (taken) throw new PublicError("Nomor invoice sudah dipakai.");
+
+      await tx.invoice.create({
+        data: {
+          tenantId: current.tenant.id,
+          noInvoice,
+          noPo: str(formData, "noPo") || null,
+          tanggalInvoice: parseWibDate(tanggal),
+          customerId,
+          ...payment,
+          usePpn,
+          ppnRateApplied: ppnRate,
+          useDiskon,
+          diskonPersen,
+          diskonNominal,
+          diskonAmount: totals.diskonAmount,
+          subtotal: totals.subtotal,
+          ppnAmount: totals.ppnAmount,
+          grandTotal: totals.grandTotal,
+          catatan: str(formData, "catatan") || null,
+          createdById: current.user.id,
+          items: {
+            create: resolved.map((line) => ({
+              productId: line.productId,
+              namaProduk: line.namaProduk,
+              satuan: line.satuan,
+              qty: line.qty,
+              hargaSatuan: line.hargaSatuan,
+              subtotal: line.subtotal,
+            })),
+          },
         },
-      },
+      });
     });
   } catch (error) {
     return {
@@ -251,10 +265,11 @@ export async function updateInvoice(invoiceId: string, _prev: ActionState, formD
     const catatan = str(formData, "catatan") || null;
 
     if (locks.catatanOnly || missingPaymentRows(invoice)) {
-      await prisma.invoice.update({
-        where: { id: invoice.id },
+      const updated = await prisma.invoice.updateMany({
+        where: { id: invoice.id, tenantId: current.tenant.id },
         data: { catatan, updatedById: current.user.id },
       });
+      if (updated.count !== 1) return { error: "Invoice tidak ditemukan." };
       revalidatePath(`/invoices/${invoice.id}`);
       redirect(`/invoices/${invoice.id}?notice=${encodeURIComponent("Invoice diperbarui.")}`);
     }
@@ -348,8 +363,8 @@ export async function updateInvoice(invoiceId: string, _prev: ActionState, formD
       });
       const lunasById = metode === "CASH" ? fresh.lunasById : snapshot.lunasById;
 
-      await tx.invoice.update({
-        where: { id: invoice.id },
+      const updated = await tx.invoice.updateMany({
+        where: { id: invoice.id, tenantId: current.tenant.id },
         data: {
           noInvoice,
           noPo: str(formData, "noPo") || null,
@@ -374,6 +389,7 @@ export async function updateInvoice(invoiceId: string, _prev: ActionState, formD
           updatedById: current.user.id,
         },
       });
+      if (updated.count !== 1) throw new PublicError("Invoice tidak ditemukan.");
 
       const keepIds = resolved.map((line) => line.id).filter((id): id is string => Boolean(id));
       await tx.invoiceItem.deleteMany({
@@ -442,13 +458,14 @@ export async function voidInvoice(invoiceId: string): Promise<ActionState> {
       if (!locks.canVoid) {
         throw new PublicError(locks.voidBlockMessage ?? "Invoice ini tidak bisa dibatalkan.");
       }
-      await tx.invoice.update({
-        where: { id: fresh.id },
+      const updated = await tx.invoice.updateMany({
+        where: { id: fresh.id, tenantId: current.tenant.id },
         data: {
           statusDokumen: "VOID",
           updatedById: current.user.id,
         },
       });
+      if (updated.count !== 1) throw new PublicError("Invoice tidak ditemukan.");
     });
   } catch (error) {
     return { error: actionErrorMessage(error, "invoice.void", "Gagal membatalkan invoice.") };
@@ -509,10 +526,11 @@ export async function recordPayment(invoiceId: string, formData: FormData): Prom
             now: lastPaidAt ?? payDate,
             paymentDate: fresh.tanggalLunas ?? lastPaidAt ?? payDate,
           });
-          await tx.invoice.update({
-            where: { id: fresh.id },
+          const alignedUpdate = await tx.invoice.updateMany({
+            where: { id: fresh.id, tenantId: current.tenant.id },
             data: { ...snapshot, updatedById: current.user.id },
           });
+          if (alignedUpdate.count !== 1) return { error: "Invoice tidak ditemukan." };
         }
         return { error: "Tagihan ini sudah lunas." };
       }
@@ -539,10 +557,11 @@ export async function recordPayment(invoiceId: string, formData: FormData): Prom
         now: payDate,
         paymentDate: payDate,
       });
-      await tx.invoice.update({
-        where: { id: fresh.id },
+      const paidUpdate = await tx.invoice.updateMany({
+        where: { id: fresh.id, tenantId: current.tenant.id },
         data: { ...snapshot, updatedById: current.user.id },
       });
+      if (paidUpdate.count !== 1) return { error: "Invoice tidak ditemukan." };
       return { error: null as string | null };
     });
     if (outcome.error) {

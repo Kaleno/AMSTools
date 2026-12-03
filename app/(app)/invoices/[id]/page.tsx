@@ -10,7 +10,7 @@ import { invoiceMenuActions } from "@/lib/invoice-primary-action";
 import { hasRemaining, itemShipStatus, remainingByItem, suratJalanStatusLabel } from "@/lib/shipping";
 import { CustomerBlock } from "@/components/customer-block";
 import { detailActionPageClass } from "@/components/detail-action-bar";
-import { BackLink, MetaGrid, PageHeader, StatusRow, moneyClass, tableClass, tdClass, thClass, theadClass, trClass } from "@/components/ui";
+import { BackLink, MetaGrid, PageHeader, StatusRow, TableWrap, moneyClass, tableClass, tdClass, thClass, theadClass, trClass } from "@/components/ui";
 import { DocBadge, ItemShipBadge, PaymentBadge, ShipBadge } from "../invoice-badges";
 import { InvoiceDetailActions } from "../invoice-detail-actions";
 
@@ -118,7 +118,7 @@ export default async function InvoiceDetailPage({ params }: { params: Promise<{ 
       <MetaGrid items={meta} />
 
       <div className="panel overflow-hidden">
-        <div className="divide-y divide-slate-100 md:hidden">
+        <div className="divide-y divide-slate-100 lg:hidden">
           {invoice.items.map((item) => {
             const remain = remainRows.find((row) => row.id === item.id);
             return (
@@ -139,36 +139,38 @@ export default async function InvoiceDetailPage({ params }: { params: Promise<{ 
             );
           })}
         </div>
-        <div className="hidden md:block">
-        <table className={tableClass}>
-          <thead className={theadClass}>
-            <tr>
-              <th className={thClass}>Nama Barang</th>
-              <th className={thClass}>Qty</th>
-              <th className={thClass}>Satuan</th>
-              <th className={thClass}>Kirim</th>
-              <th className={`${thClass} text-right`}>Harga / pcs</th>
-              <th className={`${thClass} text-right`}>Total</th>
-            </tr>
-          </thead>
-          <tbody>
-            {invoice.items.map((item) => {
-              const remain = remainRows.find((row) => row.id === item.id);
-              return (
-              <tr key={item.id} className={trClass}>
-                <td className={tdClass}>{item.namaProduk}</td>
-                <td className={`${tdClass} tabular-nums`}>{item.qty}</td>
-                <td className={tdClass}>{item.satuan}</td>
-                <td className={tdClass}>
-                  {remain ? <ItemShipBadge status={itemShipStatus(remain)} /> : null}
-                </td>
-                <td className={moneyClass}>{formatRupiah(item.hargaSatuan)}</td>
-                <td className={moneyClass}>{formatRupiah(item.subtotal)}</td>
-              </tr>
-              );
-            })}
-          </tbody>
-        </table>
+        <div className="hidden lg:block">
+          <TableWrap>
+            <table className={tableClass}>
+              <thead className={theadClass}>
+                <tr>
+                  <th className={thClass}>Nama Barang</th>
+                  <th className={thClass}>Qty</th>
+                  <th className={thClass}>Satuan</th>
+                  <th className={thClass}>Kirim</th>
+                  <th className={`${thClass} text-right`}>Harga / pcs</th>
+                  <th className={`${thClass} text-right`}>Total</th>
+                </tr>
+              </thead>
+              <tbody>
+                {invoice.items.map((item) => {
+                  const remain = remainRows.find((row) => row.id === item.id);
+                  return (
+                  <tr key={item.id} className={trClass}>
+                    <td className={tdClass}>{item.namaProduk}</td>
+                    <td className={`${tdClass} tabular-nums`}>{item.qty}</td>
+                    <td className={tdClass}>{item.satuan}</td>
+                    <td className={tdClass}>
+                      {remain ? <ItemShipBadge status={itemShipStatus(remain)} /> : null}
+                    </td>
+                    <td className={moneyClass}>{formatRupiah(item.hargaSatuan)}</td>
+                    <td className={moneyClass}>{formatRupiah(item.subtotal)}</td>
+                  </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </TableWrap>
         </div>
         <div className="space-y-1 border-t border-slate-100 px-5 py-4 text-sm">
           <div className="flex justify-end gap-8 text-slate-500">

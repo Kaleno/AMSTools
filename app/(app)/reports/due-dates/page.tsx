@@ -79,7 +79,7 @@ export default async function DueDatesPage({
           <ListSummary>
             {totals.count} invoice · sisa <span className="font-semibold tabular-nums text-slate-900">{formatRupiah(totals.sisa)}</span>
           </ListSummary>
-          <div className="panel divide-y divide-slate-100 overflow-hidden md:hidden">
+          <div className="panel divide-y divide-slate-100 overflow-hidden lg:hidden">
             {invoices.map((invoice) => {
               const days = invoice.tanggalJatuhTempo ? daysDiffWib(now, invoice.tanggalJatuhTempo) : 0;
               const sisa = sisaTagihan(invoice);
@@ -103,7 +103,7 @@ export default async function DueDatesPage({
               );
             })}
           </div>
-          <div className="hidden md:block">
+          <div className="hidden lg:block">
             <TableWrap>
               <table className={tableClass}>
                 <thead className={theadClass}>

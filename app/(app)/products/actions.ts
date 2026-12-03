@@ -102,8 +102,8 @@ export async function updateProduct(id: string, _prev: ActionState, formData: Fo
   }
 
   try {
-    await prisma.product.update({
-      where: { id },
+    const updated = await prisma.product.updateMany({
+      where: { id, tenantId: current.tenant.id },
       data: {
         kodeProduk: kode,
         namaProduk,
@@ -112,6 +112,7 @@ export async function updateProduct(id: string, _prev: ActionState, formData: Fo
         keterangan: str(formData, "keterangan") || null,
       },
     });
+    if (updated.count !== 1) return { error: "Produk tidak ditemukan." };
   } catch (error) {
     return {
       error: actionErrorMessage(error, "product.update", "Gagal menyimpan produk.", {
@@ -124,20 +125,26 @@ export async function updateProduct(id: string, _prev: ActionState, formData: Fo
   redirect(`/products?notice=${encodeURIComponent("Produk tersimpan.")}`);
 }
 
-export async function deleteProduct(id: string) {
+export async function deleteProduct(id: string): Promise<{ error: string | null }> {
   const current = await requirePermission("canManageMasterData");
   const existing = await prisma.product.findFirst({
     where: { id, tenantId: current.tenant.id },
     include: { _count: { select: { invoiceItems: true } } },
   });
-  if (!existing) return;
-  if (existing._count.invoiceItems > 0) return;
+  if (!existing) return { error: "Produk tidak ditemukan." };
+  if (existing._count.invoiceItems > 0) {
+    return { error: "Produk ini sudah dipakai di invoice, jadi tidak bisa dihapus." };
+  }
   try {
-    await prisma.product.delete({ where: { id } });
+    const deleted = await prisma.product.deleteMany({
+      where: { id, tenantId: current.tenant.id },
+    });
+    if (deleted.count !== 1) return { error: "Produk tidak ditemukan." };
   } catch (error) {
-    throw new PublicError(actionErrorMessage(error, "product.delete", "Gagal menghapus produk."));
+    return { error: actionErrorMessage(error, "product.delete", "Gagal menghapus produk.") };
   }
   revalidatePath("/products");
+  return { error: null };
 }
 
 export async function previewProductImport(_prev: ImportState, formData: FormData): Promise<ImportState> {
@@ -249,7 +256,13 @@ export async function confirmProductImport(_prev: ImportState, formData: FormDat
           if (!owned || owned.kodeProduk !== row.kodeProduk) {
             throw new PublicError(`Kode ${row.kodeProduk} berubah. Unggah ulang file.`);
           }
-          await tx.product.update({ where: { id: owned.id }, data });
+          const touched = await tx.product.updateMany({
+            where: { id: owned.id, tenantId: current.tenant.id },
+            data,
+          });
+          if (touched.count !== 1) {
+            throw new PublicError("Produk yang akan diubah tidak ditemukan. Unggah ulang file.");
+          }
           updated += 1;
         } else {
           await tx.product.create({
