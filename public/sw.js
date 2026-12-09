@@ -1,7 +1,8 @@
-const CACHE = "ams-tools-v2";
+const CACHE = "ams-tools-v3";
 const PRECACHE = [
   "/offline",
   "/manifest.webmanifest",
+  "/images/logo-ams.png",
   "/images/android-chrome-192x192.png",
   "/images/android-chrome-512x512.png",
 ];

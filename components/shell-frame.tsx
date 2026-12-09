@@ -77,7 +77,13 @@ export function ShellFrame({
 
   const brandBlock = (
     <div className="flex shrink-0 items-center gap-3 border-b border-slate-200 px-4 py-3">
-      <Image src="/images/android-chrome-192x192.png" alt="AMS" width={36} height={36} className="h-9 w-9 object-contain" />
+      <Image
+        src="/images/logo-ams.png"
+        alt="AMS"
+        width={120}
+        height={48}
+        className="h-10 w-auto max-w-[7.5rem] shrink-0 object-contain"
+      />
       <div className="min-w-0">
         <p className="text-[11px] font-semibold uppercase tracking-wider text-steel">AMS Tools</p>
         <p className="line-clamp-2 text-sm font-semibold leading-tight text-slate-900">{brand}</p>

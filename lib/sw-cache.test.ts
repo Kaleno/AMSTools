@@ -55,7 +55,7 @@ describe("service worker cache", () => {
   const worker = loadWorker();
 
   it("bumps the cache name so the previous cache is deleted on activate", () => {
-    assert.equal(worker.CACHE_NAME, "ams-tools-v2");
+    assert.equal(worker.CACHE_NAME, "ams-tools-v3");
     const source = readFileSync(swPath, "utf8");
     assert.match(source, /keys\.filter\(\(key\) => key !== CACHE\)/);
     assert.match(source, /event\.data\.type !== "LOGOUT"/);

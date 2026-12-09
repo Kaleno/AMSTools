@@ -17,6 +17,8 @@ export function uploadsRoot() {
   return UPLOAD_ROOT;
 }
 
+const LOGO_EXTS = ["png", "jpg", "webp"] as const;
+
 export async function saveTenantLogo(tenantId: string, file: File) {
   const ext = IMAGE_TYPES[file.type];
   if (!ext) {
@@ -31,6 +33,15 @@ export async function saveTenantLogo(tenantId: string, file: File) {
   const relative = `logos/${tenantId}.${ext}`;
   const buffer = Buffer.from(await file.arrayBuffer());
   await writeFile(path.join(UPLOAD_ROOT, relative), buffer);
+
+  await Promise.all(
+    LOGO_EXTS.filter((other) => other !== ext).map((other) =>
+      unlink(path.join(dir, `${tenantId}.${other}`)).catch((error: NodeJS.ErrnoException) => {
+        if (error.code !== "ENOENT") throw error;
+      }),
+    ),
+  );
+
   return relative;
 }
 

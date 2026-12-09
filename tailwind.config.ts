@@ -10,10 +10,10 @@ const config: Config = {
     extend: {
       colors: {
         steel: {
-          DEFAULT: "#4682B4",
-          dark: "#36648B",
-          tint: "#F0F5FA",
-          border: "#D0E0EE",
+          DEFAULT: "#0168CC",
+          dark: "#01378C",
+          tint: "#EEF5FC",
+          border: "#C5DBF2",
         },
         surface: "#F8FAFC",
       },

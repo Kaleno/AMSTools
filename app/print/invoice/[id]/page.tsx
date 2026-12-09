@@ -25,7 +25,7 @@ export default async function PrintInvoicePage({ params }: { params: Promise<{ i
       <PrintToolbar backHref={`/invoices/${invoice.id}`} />
       <PrintPreviewFrame>
       <article className="print-sheet bg-white p-5">
-        <CompanyLetterhead tenant={tenant} className="mb-3" />
+        <CompanyLetterhead tenant={tenant} className="mb-3 border-b border-black pb-3" />
 
         <div className="mb-3 flex justify-between gap-6">
           <div>

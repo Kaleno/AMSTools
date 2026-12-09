@@ -1,3 +1,5 @@
+import { logoMediaUrl } from "@/lib/media-url";
+
 export function CompanyLetterhead({
   tenant,
   className = "",
@@ -8,6 +10,7 @@ export function CompanyLetterhead({
     alamatPt: string;
     telpPt: string;
     logoUrl?: string | null;
+    updatedAt?: Date | null;
   };
   className?: string;
 }) {
@@ -16,7 +19,7 @@ export function CompanyLetterhead({
       <div className="letterhead">
         {tenant.logoUrl ? (
           // eslint-disable-next-line @next/next/no-img-element
-          <img src={`/api/media/${tenant.logoUrl}`} alt="" className="letterhead-logo" />
+          <img src={logoMediaUrl(tenant.logoUrl, tenant.updatedAt)} alt="" className="letterhead-logo" />
         ) : null}
         <div className="letterhead-text">
           <h1>{tenant.namaPt}</h1>

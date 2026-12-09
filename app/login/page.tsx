@@ -9,12 +9,12 @@ export default function LoginPage() {
       <section className="hidden flex-col bg-steel-dark px-14 py-12 text-white lg:flex xl:px-20">
         <div className="flex flex-1 flex-col justify-center">
           <Image
-            src="/images/android-chrome-512x512.png"
-            alt="CV. Abadi Makmur Sejahtera"
-            width={176}
-            height={176}
+            src="/images/logo-ams.png"
+            alt="PT Abadi Multi Supply Tekrindo"
+            width={320}
+            height={128}
             priority
-            className="h-44 w-44 rounded-2xl object-contain shadow-lg shadow-black/15"
+            className="h-auto w-72 max-w-full rounded-xl object-contain"
           />
           <h1 className="mt-8 max-w-lg text-4xl font-semibold leading-tight tracking-tight">
             Invoice, surat jalan, dan piutang dalam satu meja kerja.
@@ -23,19 +23,19 @@ export default function LoginPage() {
             Catat tagihan, kirim barang, lalu catat pembayaran. Khusus pengguna yang sudah didaftarkan.
           </p>
         </div>
-        <p className="pt-10 text-xs text-white/60">CV. Abadi Makmur Sejahtera</p>
+        <p className="pt-10 text-xs text-white/60">PT Abadi Multi Supply Tekrindo</p>
       </section>
       <section className="flex flex-col bg-surface px-4 py-10">
         <div className="flex flex-1 items-center justify-center">
           <div className="w-full max-w-md">
             <div className="mb-8 flex flex-col items-center text-center lg:items-start lg:text-left">
               <Image
-                src="/images/android-chrome-512x512.png"
-                alt="CV. Abadi Makmur Sejahtera"
-                width={128}
-                height={128}
+                src="/images/logo-ams.png"
+                alt="PT Abadi Multi Supply Tekrindo"
+                width={240}
+                height={96}
                 priority
-                className="h-32 w-32 object-contain lg:hidden"
+                className="h-auto w-52 max-w-full object-contain lg:hidden"
               />
               <p className="mt-3 text-xs font-semibold uppercase tracking-wider text-steel lg:mt-0">AMS Tools</p>
               <h2 className="mt-1 text-2xl font-semibold tracking-tight text-slate-900">Silakan login</h2>

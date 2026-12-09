@@ -1,21 +1,28 @@
 import { requireRoles } from "@/lib/current-user";
+import { FilterTabs } from "@/components/filter-tabs";
 import { PageHeader } from "@/components/ui";
-import { InstallAppButton } from "@/components/install-app-button";
 import { SettingsForm } from "./settings-form";
+import { parseSettingsTab, SETTINGS_TABS } from "./sections";
 
-export default async function SettingsPage() {
+export default async function SettingsPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ tab?: string }>;
+}) {
   const current = await requireRoles(["OWNER"]);
+  const query = await searchParams;
+  const tab = parseSettingsTab(query.tab);
+
   return (
-    <div>
+    <div className="pb-2">
       <PageHeader
         title="Pengaturan perusahaan"
-        description="Profil PT dan kustomisasi cetakan Invoice / Surat Jalan."
+        description="Profil, operasional, cetakan, akun, dan aplikasi."
       />
-      <section className="panel mb-6 p-4 lg:p-6">
-        <h2 className="mb-3 font-semibold text-slate-900">Aplikasi (PWA)</h2>
-        <InstallAppButton />
-      </section>
-      <SettingsForm tenant={current.tenant!} />
+      <div className="mb-4 min-w-0 max-w-3xl overflow-x-auto">
+        <FilterTabs pathname="/settings" param="tab" value={tab} options={[...SETTINGS_TABS]} />
+      </div>
+      <SettingsForm key={tab} tenant={current.tenant!} tab={tab} />
     </div>
   );
 }
