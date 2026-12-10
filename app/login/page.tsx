@@ -1,4 +1,5 @@
 import Image from "next/image";
+import Link from "next/link";
 import { Suspense } from "react";
 import { Copyright } from "@/components/copyright";
 import { LoginForm } from "./login-form";
@@ -40,6 +41,9 @@ export default function LoginPage() {
               <p className="mt-3 text-xs font-semibold uppercase tracking-wider text-steel lg:mt-0">AMS Tools</p>
               <h2 className="mt-1 text-2xl font-semibold tracking-tight text-slate-900">Silakan login</h2>
               <p className="mt-1 text-sm text-slate-500">Gunakan email dan password yang terdaftar</p>
+              <Link href="/" className="mt-3 text-sm font-medium text-steel hover:text-steel-dark">
+                ← Beranda perusahaan
+              </Link>
             </div>
             <div className="panel p-6 sm:p-8">
               <Suspense>

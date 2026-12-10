@@ -5,10 +5,11 @@ import { isSessionLoginDayCurrent } from "@/lib/datetime";
 import { LOGIN_RESUME_PATH, sessionClearPath } from "@/lib/session-access";
 import { clearSessionOn } from "@/lib/session-cookie-clear";
 
-const PUBLIC_PATHS = ["/login", "/offline"];
+const PUBLIC_PATHS = ["/", "/login", "/offline"];
 
 function isPublic(pathname: string) {
-  if (PUBLIC_PATHS.some((path) => pathname === path || pathname.startsWith(`${path}/`))) {
+  if (pathname === "/") return true;
+  if (PUBLIC_PATHS.some((path) => path !== "/" && (pathname === path || pathname.startsWith(`${path}/`)))) {
     return true;
   }
   if (

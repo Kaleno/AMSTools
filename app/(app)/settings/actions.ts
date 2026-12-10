@@ -8,6 +8,11 @@ import { ownPasswordChangeMessage } from "@/lib/own-password";
 import { passwordFrom } from "@/lib/password-policy";
 import { setSessionCookie } from "@/lib/session-cookie";
 import { actionErrorMessage } from "@/lib/public-error";
+import {
+  LANDING_CATEGORY_KEYS,
+  serializeLandingCategoryBlurbs,
+  serializeLandingHighlights,
+} from "@/lib/landing-content";
 import { saveTenantLogo } from "@/lib/uploads";
 import { isSettingsSection, type SettingsSection } from "./sections";
 
@@ -98,6 +103,42 @@ export async function updateSettings(_prev: ActionState, formData: FormData): Pr
       });
       if (tenantUpdated.count !== 1) return { error: "Perusahaan tidak ditemukan.", section };
       revalidatePath("/settings");
+      revalidatePath("/");
+      return { error: null, ok: true, section };
+    }
+
+    if (section === "website") {
+      const landingHeroText = str(formData, "landingHeroText");
+      const landingAboutText = str(formData, "landingAboutText");
+      const landingHighlights = serializeLandingHighlights(
+        String(formData.get("landingHighlights") ?? "")
+          .split(/\r?\n/)
+          .map((line) => line.trim())
+          .filter(Boolean),
+      );
+      const blurbs: Partial<Record<(typeof LANDING_CATEGORY_KEYS)[number], string>> = {};
+      for (const key of LANDING_CATEGORY_KEYS) {
+        blurbs[key] = str(formData, `landingCategory_${key}`);
+      }
+      const landingCategoryBlurbs = serializeLandingCategoryBlurbs(blurbs);
+      const landingEmail = str(formData, "landingEmail");
+      if (landingEmail && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(landingEmail)) {
+        return { error: "Format email publik tidak valid.", section };
+      }
+
+      const tenantUpdated = await prisma.tenant.updateMany({
+        where: { id: tenantId },
+        data: {
+          landingHeroText: landingHeroText || null,
+          landingAboutText: landingAboutText || null,
+          landingHighlights: landingHighlights || null,
+          landingCategoryBlurbs: landingCategoryBlurbs || null,
+          landingEmail: landingEmail || null,
+        },
+      });
+      if (tenantUpdated.count !== 1) return { error: "Perusahaan tidak ditemukan.", section };
+      revalidatePath("/settings");
+      revalidatePath("/");
       return { error: null, ok: true, section };
     }
 

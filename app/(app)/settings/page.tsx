@@ -17,7 +17,7 @@ export default async function SettingsPage({
     <div className="pb-2">
       <PageHeader
         title="Pengaturan perusahaan"
-        description="Profil, operasional, cetakan, akun, dan aplikasi."
+        description="Profil, teks website, operasional, cetakan, akun, dan aplikasi."
       />
       <div className="mb-4 min-w-0 max-w-3xl overflow-x-auto">
         <FilterTabs pathname="/settings" param="tab" value={tab} options={[...SETTINGS_TABS]} />

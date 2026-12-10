@@ -5,6 +5,14 @@ import type { Tenant } from "@prisma/client";
 import { PasswordField } from "@/components/password-field";
 import { PasswordInput } from "@/components/password-input";
 import { InstallAppButton } from "@/components/install-app-button";
+import {
+  LANDING_CATEGORY_KEYS,
+  LANDING_CATEGORY_LABELS,
+  LANDING_DEFAULTS,
+  parseLandingCategoryBlurbs,
+  parseLandingHighlights,
+  resolveLandingCopy,
+} from "@/lib/landing-content";
 import { logoMediaUrl } from "@/lib/media-url";
 import { updateSettings, type ActionState } from "./actions";
 import {
@@ -98,6 +106,76 @@ export function SettingsForm({ tenant, tab }: { tenant: Tenant; tab: SettingsTab
           <Field label="Alamat">
             <textarea name="alamatPt" required rows={3} defaultValue={tenant.alamatPt} className={inputClass} />
           </Field>
+        </section>
+      ) : null}
+
+      {section === "website" ? (
+        <section className="panel space-y-4 p-4 lg:p-6">
+          <h2 className="font-semibold text-slate-900">Teks halaman website</h2>
+          <p className="text-sm text-slate-500">
+            Mengubah deskripsi di halaman publik `/` saja. Layout, warna, dan urutan section tidak bisa diubah di sini.
+            Nama, alamat, dan telepon diambil dari tab Profil.
+          </p>
+          {(() => {
+            const copy = resolveLandingCopy(tenant);
+            const blurbs = parseLandingCategoryBlurbs(tenant.landingCategoryBlurbs);
+            const highlightsValue = tenant.landingHighlights?.trim()
+              ? tenant.landingHighlights
+              : LANDING_DEFAULTS.highlights.join("\n");
+            return (
+              <>
+                <Field label="Kalimat hero (Beranda)">
+                  <textarea
+                    name="landingHeroText"
+                    rows={3}
+                    defaultValue={copy.heroText}
+                    className={inputClass}
+                  />
+                </Field>
+                <Field label="Tentang kami">
+                  <textarea
+                    name="landingAboutText"
+                    rows={6}
+                    defaultValue={copy.aboutText}
+                    className={inputClass}
+                  />
+                </Field>
+                <Field label="Keunggulan (satu baris per item)">
+                  <textarea
+                    name="landingHighlights"
+                    rows={6}
+                    defaultValue={highlightsValue}
+                    className={inputClass}
+                  />
+                </Field>
+                <p className="text-xs text-slate-500">
+                  Contoh saat ini: {parseLandingHighlights(highlightsValue).slice(0, 3).join(", ")}
+                  …
+                </p>
+                <div className="space-y-3">
+                  <p className="text-sm font-medium text-slate-800">Blurb kategori produk</p>
+                  {LANDING_CATEGORY_KEYS.map((key) => (
+                    <Field key={key} label={LANDING_CATEGORY_LABELS[key]}>
+                      <textarea
+                        name={`landingCategory_${key}`}
+                        rows={2}
+                        defaultValue={blurbs[key]}
+                        className={inputClass}
+                      />
+                    </Field>
+                  ))}
+                </div>
+                <Field label="Email publik (Kontak)">
+                  <input
+                    name="landingEmail"
+                    type="email"
+                    defaultValue={copy.email}
+                    className={inputClass}
+                  />
+                </Field>
+              </>
+            );
+          })()}
         </section>
       ) : null}
 
