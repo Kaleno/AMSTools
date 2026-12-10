@@ -108,6 +108,7 @@ export async function updateSettings(_prev: ActionState, formData: FormData): Pr
     }
 
     if (section === "website") {
+      const landingHeroHeadline = str(formData, "landingHeroHeadline");
       const landingHeroText = str(formData, "landingHeroText");
       const landingAboutText = str(formData, "landingAboutText");
       const landingHighlights = serializeLandingHighlights(
@@ -129,6 +130,7 @@ export async function updateSettings(_prev: ActionState, formData: FormData): Pr
       const tenantUpdated = await prisma.tenant.updateMany({
         where: { id: tenantId },
         data: {
+          landingHeroHeadline: landingHeroHeadline || null,
           landingHeroText: landingHeroText || null,
           landingAboutText: landingAboutText || null,
           landingHighlights: landingHighlights || null,

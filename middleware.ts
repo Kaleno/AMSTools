@@ -15,9 +15,12 @@ function isPublic(pathname: string) {
   if (
     pathname.startsWith("/_next") ||
     pathname.startsWith("/images") ||
+    pathname.startsWith("/landing") ||
     pathname === "/favicon.ico" ||
     pathname === "/sw.js" ||
-    pathname === "/manifest.webmanifest"
+    pathname === "/manifest.webmanifest" ||
+    pathname === "/robots.txt" ||
+    pathname === "/sitemap.xml"
   ) {
     return true;
   }

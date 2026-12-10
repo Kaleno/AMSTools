@@ -29,6 +29,7 @@ export default async function EditCompanyPage({ params }: { params: Promise<{ id
           alamatPt: tenant.alamatPt,
           telpPt: tenant.telpPt,
           kotaSurat: tenant.kotaSurat,
+          isLandingPrimary: tenant.isLandingPrimary,
           ownerName: owner?.name,
           ownerEmail: owner?.email,
         }}

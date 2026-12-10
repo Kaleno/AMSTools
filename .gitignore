@@ -18,6 +18,7 @@
 .DS_Store
 *.pem
 Thumbs.db
+/tmp
 
 # debug
 npm-debug.log*

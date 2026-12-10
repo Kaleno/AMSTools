@@ -27,11 +27,13 @@ model Tenant {
   invoiceFooterNote String? @db.Text
   sjFooterNote      String? @db.Text
 
+  landingHeroHeadline     String?
   landingHeroText         String? @db.Text
   landingAboutText        String? @db.Text
   landingHighlights       String? @db.Text
   landingCategoryBlurbs   String? @db.Text
   landingEmail            String?
+  isLandingPrimary        Boolean @default(false)
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt

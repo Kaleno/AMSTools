@@ -124,6 +124,16 @@ export function SettingsForm({ tenant, tab }: { tenant: Tenant; tab: SettingsTab
               : LANDING_DEFAULTS.highlights.join("\n");
             return (
               <>
+                <Field label="Headline hero (slogan besar)">
+                  <input
+                    name="landingHeroHeadline"
+                    defaultValue={copy.heroHeadline}
+                    className={inputClass}
+                  />
+                </Field>
+                <p className="text-xs text-slate-500">
+                  Berbeda dari tagline di tab Profil (dipakai footer &amp; kop surat cetakan).
+                </p>
                 <Field label="Kalimat hero (Beranda)">
                   <textarea
                     name="landingHeroText"

@@ -14,6 +14,7 @@ type Values = {
   alamatPt?: string;
   telpPt?: string;
   kotaSurat?: string;
+  isLandingPrimary?: boolean;
   ownerName?: string;
   ownerEmail?: string;
 };
@@ -48,6 +49,21 @@ export function CompanyForm({
       <Field label="Alamat PT">
         <textarea name="alamatPt" required rows={3} defaultValue={values?.alamatPt} className={inputClass} />
       </Field>
+      <label className="flex items-start gap-3 rounded-lg border border-slate-200 bg-white p-3 text-sm text-slate-700">
+        <input
+          type="checkbox"
+          name="isLandingPrimary"
+          value="1"
+          defaultChecked={Boolean(values?.isLandingPrimary)}
+          className="mt-0.5 h-4 w-4 rounded border-slate-300 text-steel focus:ring-steel/30"
+        />
+        <span>
+          <span className="font-medium text-slate-900">Landing utama</span>
+          <span className="mt-0.5 block text-slate-500">
+            Tampilkan perusahaan ini di halaman publik `/`. Hanya satu perusahaan yang menjadi landing utama.
+          </span>
+        </span>
+      </label>
       <div className="border-t border-steel-border pt-4">
         <p className="mb-3 text-sm font-semibold text-slate-800">Akun Owner</p>
         <div className="grid gap-4 sm:grid-cols-2">

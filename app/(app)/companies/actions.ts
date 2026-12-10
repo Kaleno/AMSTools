@@ -23,6 +23,7 @@ export async function createCompany(_prev: ActionState, formData: FormData): Pro
   const alamatPt = str(formData, "alamatPt");
   const telpPt = str(formData, "telpPt");
   const kotaSurat = str(formData, "kotaSurat") || "Cikarang";
+  const isLandingPrimary = formData.get("isLandingPrimary") === "1";
   const ownerName = str(formData, "ownerName");
   const ownerEmail = str(formData, "ownerEmail").toLowerCase();
   const ownerPassword = passwordFrom(formData, "ownerPassword");
@@ -41,28 +42,34 @@ export async function createCompany(_prev: ActionState, formData: FormData): Pro
   const passwordHash = await bcrypt.hash(ownerPassword, 12);
 
   try {
-    await prisma.tenant.create({
-      data: {
-        namaPt,
-        tagline: tagline || null,
-        alamatPt,
-        telpPt,
-        kotaSurat,
-        users: {
-          create: {
-            name: ownerName,
-            email: ownerEmail,
-            passwordHash,
-            role: "OWNER",
-            isActive: true,
-            canViewDashboard: true,
-            canManageInvoice: true,
-            canManageSuratJalan: true,
-            canManageMasterData: true,
-            canViewReports: true,
+    await prisma.$transaction(async (tx) => {
+      if (isLandingPrimary) {
+        await tx.tenant.updateMany({ data: { isLandingPrimary: false } });
+      }
+      await tx.tenant.create({
+        data: {
+          namaPt,
+          tagline: tagline || null,
+          alamatPt,
+          telpPt,
+          kotaSurat,
+          isLandingPrimary,
+          users: {
+            create: {
+              name: ownerName,
+              email: ownerEmail,
+              passwordHash,
+              role: "OWNER",
+              isActive: true,
+              canViewDashboard: true,
+              canManageInvoice: true,
+              canManageSuratJalan: true,
+              canManageMasterData: true,
+              canViewReports: true,
+            },
           },
         },
-      },
+      });
     });
   } catch (error) {
     return {
@@ -73,6 +80,7 @@ export async function createCompany(_prev: ActionState, formData: FormData): Pro
   }
 
   revalidatePath("/companies");
+  revalidatePath("/");
   redirect(`/companies?notice=${encodeURIComponent("Perusahaan tersimpan.")}`);
 }
 
@@ -84,6 +92,7 @@ export async function updateCompany(tenantId: string, _prev: ActionState, formDa
   const alamatPt = str(formData, "alamatPt");
   const telpPt = str(formData, "telpPt");
   const kotaSurat = str(formData, "kotaSurat") || "Cikarang";
+  const isLandingPrimary = formData.get("isLandingPrimary") === "1";
   const ownerName = str(formData, "ownerName");
   const ownerEmail = str(formData, "ownerEmail").toLowerCase();
   const ownerPassword = passwordFrom(formData, "ownerPassword");
@@ -132,9 +141,22 @@ export async function updateCompany(tenantId: string, _prev: ActionState, formDa
 
   try {
     await prisma.$transaction(async (tx) => {
+      if (isLandingPrimary) {
+        await tx.tenant.updateMany({
+          where: { NOT: { id: tenantId } },
+          data: { isLandingPrimary: false },
+        });
+      }
       const tenantUpdated = await tx.tenant.updateMany({
         where: { id: tenantId },
-        data: { namaPt, tagline: tagline || null, alamatPt, telpPt, kotaSurat },
+        data: {
+          namaPt,
+          tagline: tagline || null,
+          alamatPt,
+          telpPt,
+          kotaSurat,
+          isLandingPrimary,
+        },
       });
       if (tenantUpdated.count !== 1) throw new PublicError("Perusahaan tidak ditemukan.");
       const ownerUpdated = await tx.user.updateMany({
@@ -152,6 +174,7 @@ export async function updateCompany(tenantId: string, _prev: ActionState, formDa
   }
 
   revalidatePath("/companies");
+  revalidatePath("/");
   redirect(`/companies?notice=${encodeURIComponent("Perusahaan tersimpan.")}`);
 }
 
