@@ -7,14 +7,14 @@ const STEP_ICONS: LucideIcon[] = [MessageCircle, ClipboardList, ReceiptText, Tru
 export function LandingOrderSteps() {
   return (
     <section id="cara-pesan" className="scroll-mt-16 border-b border-slate-200 bg-surface">
-      <div className="mx-auto max-w-6xl px-4 py-14 sm:px-6 sm:py-20 lg:px-8 lg:py-28">
+      <div className="mx-auto max-w-6xl px-4 py-10 sm:px-6 sm:py-14 lg:px-8 lg:py-16">
         <SectionHeading
           eyebrow="Cara Pemesanan"
           title="Mudah dipesan, cepat diproses"
           lead="Empat langkah sederhana dari konsultasi hingga pengiriman."
         />
 
-        <div className="relative mt-10 lg:mt-14">
+        <div className="relative mt-8 lg:mt-10">
           <div
             className="absolute bottom-2 left-6 top-2 w-px bg-steel-border lg:left-0 lg:right-0 lg:top-6 lg:h-px lg:w-auto"
             aria-hidden

@@ -25,6 +25,7 @@ function isPublic(pathname: string) {
     return true;
   }
   if (
+    pathname === "/api/health" ||
     pathname.startsWith("/api/auth/login") ||
     pathname.startsWith("/api/auth/logout") ||
     pathname.startsWith("/api/auth/clear-session")

@@ -12,6 +12,7 @@
     "lint": "next lint",
     "test": "tsx --test lib/*.test.ts",
     "db:migrate": "prisma migrate dev",
+    "db:deploy": "prisma migrate deploy",
     "db:seed": "prisma db seed",
     "db:studio": "prisma studio"
   },

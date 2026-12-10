@@ -28,7 +28,7 @@ export function LandingAbout({ aboutText, highlights }: { aboutText: string; hig
 
   return (
     <section id="tentang" className="scroll-mt-16 border-b border-slate-200 bg-white">
-      <div className="mx-auto max-w-6xl px-4 py-14 sm:px-6 sm:py-20 lg:px-8 lg:py-28">
+      <div className="mx-auto max-w-6xl px-4 py-10 sm:px-6 sm:py-14 lg:px-8 lg:py-16">
         <div className="grid gap-10 lg:grid-cols-2 lg:items-center lg:gap-14">
           <div>
             <SectionHeading
@@ -54,9 +54,9 @@ export function LandingAbout({ aboutText, highlights }: { aboutText: string; hig
           </div>
         </div>
 
-        <div className="mt-14 lg:mt-20">
+        <div className="mt-10 lg:mt-12">
           <SectionHeading eyebrow="Keunggulan" title="Keunggulan kami" />
-          <ul className="mt-10 grid grid-cols-2 gap-3 sm:gap-4 lg:mt-14 lg:grid-cols-3">
+          <ul className="mt-8 grid grid-cols-2 gap-3 sm:gap-4 lg:mt-10 lg:grid-cols-3">
             {highlights.map((item, index) => {
               const Icon = HIGHLIGHT_ICONS[index] ?? CheckCircle2;
               return (

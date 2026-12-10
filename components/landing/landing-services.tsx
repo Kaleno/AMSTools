@@ -8,13 +8,13 @@ const SERVICE_ICONS: LucideIcon[] = [Factory, Wrench, HardHat, PanelTop, Setting
 export function LandingServices() {
   return (
     <section id="layanan" className="scroll-mt-16 border-b border-slate-200 bg-white">
-      <div className="mx-auto max-w-6xl px-4 py-14 sm:px-6 sm:py-20 lg:px-8 lg:py-28">
+      <div className="mx-auto max-w-6xl px-4 py-10 sm:px-6 sm:py-14 lg:px-8 lg:py-16">
         <SectionHeading
           eyebrow="Layanan"
           title="Layanan kami"
           lead="Kami siap memenuhi kebutuhan industri Anda."
         />
-        <div className="mt-10 grid gap-10 lg:mt-14 lg:grid-cols-2 lg:items-center lg:gap-14">
+        <div className="mt-8 grid gap-10 lg:mt-10 lg:grid-cols-2 lg:items-center lg:gap-14">
           <ul className="grid grid-cols-2 gap-3 sm:gap-4">
             {LANDING_SERVICES.map((service, index) => {
               const Icon = SERVICE_ICONS[index] ?? Settings;

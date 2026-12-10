@@ -1,0 +1,362 @@
+# Audit Pra-Produksi AMSTools
+
+- **Repo:** https://github.com/Kaleno/AMSTools
+- **Commit:** \`c91d027\` (10 Des 2026, 21.46 WIB)
+- **Tanggal audit:** Kamis, 10 Des 2026, sekitar 22.20 WIB
+- **Lingkup:** frontend, backend, database, keamanan, hosting, dan UI/UX.
+- **Sifat:** audit saja. Tidak ada kode, branch, PR, atau issue yang diubah atau dibuat. Tidak ada screenshot.
+
+---
+
+## 1. Ringkasan Eksekutif
+
+### Verdict: **SIAP DENGAN SYARAT**
+
+Fondasinya sudah bagus:
+- Isolasi tenant konsisten. Semua query dan aksi yang dicek memfilter \`tenantId\` dari sesi.
+- Otorisasi per role jalan.
+- Sesi pakai JWT, dicek ulang ke DB lewat \`sessionVersion\`, dan otomatis berakhir jam 00.00 WIB.
+- Upload bukti foto dicek magic byte, dibatasi ukurannya, dan aman dari path traversal.
+- Import Excel sudah di-hardening.
+- Error ke user disanitasi, dan app menolak jalan di production kalau \`JWT_SECRET\` lemah.
+- tsc, lint, 148 test, dan build semuanya lulus.
+
+Ada **1 temuan KRITIS** yang langsung menggagalkan deploy di VPS Linux, plus beberapa yang **TINGGI**. Ini wajib dibereskan dulu sebelum go-live:
+
+1. **Migrasi \`20261201163700_list_query_indexes\` gagal di Linux.**
+   - Penyebab: nama tabelnya huruf kecil (\`invoice\`, \`suratjalan\`).
+   - Di Windows/Laragon lolos karena MySQL di sana tidak peka huruf besar-kecil. Di VPS Linux, \`prisma migrate deploy\` berhenti dengan error P3018.
+   - Sudah gw buktikan di MariaDB 11.8.
+2. **Batas percobaan login bisa diakali.**
+   - Caranya cukup ganti-ganti header \`X-Forwarded-For\`.
+   - Sudah gw buktikan: setelah dapat 429, request dengan XFF palsu kembali dapat 401, artinya login boleh dicoba lagi.
+3. **Belum ada perlengkapan deploy.**
+   - Tidak ada script \`prisma migrate deploy\` dan tidak ada endpoint health check.
+   - \`docs/DEPLOY.md\` belum berisi langkah instalasi, konfigurasi nginx dan PM2, maupun daftar env.
+
+Setelah 3 hal di atas beres, app layak di-hosting di VPS (nginx + PM2 satu proses + MySQL). Temuan SEDANG bisa dikerjakan di minggu pertama setelah go-live.
+
+### Jumlah temuan
+| Severity | Jumlah |
+|---|---|
+| KRITIS | 1 |
+| TINGGI | 2 |
+| SEDANG | 8 |
+| RENDAH | 12 |
+
+---
+
+## 2. Hasil Pengecekan
+
+| Cek | Perintah | Hasil |
+|---|---|---|
+| Install | \`npm ci\` | ✅ OK |
+| TypeScript | \`npx tsc --noEmit\` | ✅ 0 error |
+| Lint | \`npm run lint\` | ✅ Tidak ada warning/error. Catatan: \`next lint\` sudah deprecated. |
+| Test | \`npm test\` | ✅ 148/148 pass (37 suite). Catatan: \`app/(app)/settings/sections.test.ts\` tidak ikut jalan, lihat R8. |
+| Build | \`npm run build\` (env dummy) | ✅ Sukses, 42 route. Ada log \`prisma:error\` karena \`/\` mencoba akses DB saat prerender, lihat R7. |
+| npm audit | \`npm audit --omit=dev\` | ⚠️ 6 kerentanan: 1 high (\`postcss\` bawaan \`next\`) dan 5 moderate (\`minimatch\` lewat \`exceljs-hardened\` → \`archiver\`). Lihat S8. |
+| Prisma validate | \`prisma validate\` | ✅ Valid |
+| Migrasi (DB baru) | \`prisma migrate deploy\` ke MariaDB 11.8 (Linux) | ❌ **GAGAL** di \`20261201163700_list_query_indexes\`: \`Table 'amsaudit.invoice' doesn't exist\` (P3018) |
+| Migrasi setelah casing dibetulkan (salinan lokal) | \`migrate deploy\` + \`migrate diff\` | ✅ 12 migrasi masuk dan **tidak ada drift** ("No difference detected") |
+| Smoke test \`next start\` | curl | ✅ Security header terpasang (XFO, nosniff, Referrer, Permissions, CSP frame-ancestors, HSTS). ✅ Throttle memberi 429 setelah 5 gagal. ❌ Bypass lewat XFF berhasil. ✅ \`/api/media\` tanpa login dapat 401. ✅ Landing aman dari XSS: teks \`<\/script>\` di-escape. |
+
+---
+
+## 3. Temuan per Severity
+
+### 🔴 KRITIS
+
+#### K1. Migrasi pakai nama tabel huruf kecil, gagal di Linux
+- **File:**
+  - \`prisma/migrations/20261201163700_list_query_indexes/migration.sql:23\` → \`ALTER TABLE \`invoice\` ...\`
+  - \`...migration.sql:26\` → \`ALTER TABLE \`suratjalan\` ...\`
+- **Risiko:**
+  - MySQL/MariaDB di Linux default-nya \`lower_case_table_names=0\`, jadi nama tabel peka huruf besar-kecil.
+  - Akibatnya \`prisma migrate deploy\` berhenti di migrasi ke-8, tabel \`_prisma_migrations\` tercatat gagal, dan 4 migrasi sesudahnya (login throttle, landing) tidak pernah jalan. Deploy pertama di VPS pasti gagal.
+  - Kemungkinan file ini dibuat dengan \`migrate dev\` di Laragon (Windows), yang tidak peka huruf.
+- **Perbaikan:**
+  1. Ganti jadi \`ALTER TABLE \`Invoice\`\` dan \`ALTER TABLE \`SuratJalan\`\`. Sudah gw tes di salinan lokal: semua migrasi masuk dan tidak ada drift.
+  2. Di DB dev Laragon yang sudah menjalankan migrasi ini, checksum-nya akan berubah. Supaya \`migrate dev\` tidak minta reset, update kolom \`checksum\` di \`_prisma_migrations\` untuk migrasi itu (SHA-256 file baru), atau reset DB dev.
+  3. Production belum punya DB, jadi aman.
+  4. Tambahkan CI: job \`prisma migrate deploy\` ke MySQL 8 di Linux supaya kejadian ini tidak terulang.
+  5. Jangan andalkan \`lower_case_table_names=1\` di server. Di MySQL 8 opsi itu harus diset waktu inisialisasi dan bikin setup rapuh.
+
+### 🟠 TINGGI
+
+#### T1. Throttle login bisa dilewati dengan memalsukan \`X-Forwarded-For\`
+- **File:**
+  - \`lib/login-rate-limit.ts:102-110\`: \`clientAddress\` mengambil IP **paling kiri** dari XFF.
+  - \`lib/login-rate-limit.ts:8-10\`: key throttle = IP + email.
+  - Dipakai di \`app/api/auth/login/route.ts:31-38\`.
+- **Risiko:**
+  - Penyerang tinggal mengganti XFF tiap request untuk brute-force password satu akun tanpa batas. Sudah gw buktikan: setelah 429, request dengan \`X-Forwarded-For: 10.0.0.x\` kembali dapat 401.
+  - Bahkan di belakang nginx, kalau nginx pakai \`$proxy_add_x_forwarded_for\`, nilai dari klien tetap ada di posisi paling kiri.
+  - Tidak ada juga batas per akun yang berlaku di semua IP.
+- **Perbaikan:**
+  1. Ambil IP dari hop proxy tepercaya, yaitu nilai **paling kanan**, atau pakai \`X-Real-IP\` yang di-set nginx. Contoh konfigurasi nginx: \`proxy_set_header X-Real-IP $remote_addr; proxy_set_header X-Forwarded-For $remote_addr;\` (menimpa, bukan menambah).
+  2. Prioritaskan \`x-real-ip\` di \`clientAddress\`, atau tambahkan env \`TRUST_PROXY_HOPS=1\`.
+  3. Tambah bucket kedua per email saja, misalnya 20 gagal per 15 menit, tidak peduli IP-nya.
+  4. Pertahankan \`limit_req\` di nginx yang sudah disarankan di \`docs/DEPLOY.md:9\`.
+
+#### T2. Perlengkapan deploy belum ada
+- **File:**
+  - \`package.json:13-17\`: \`db:migrate\` = \`prisma migrate dev\`, yang tidak boleh dipakai di production. Script \`migrate deploy\` belum ada.
+  - Endpoint health belum ada. \`GET /api/health\` saat ini dapat 401 dari middleware.
+  - \`docs/DEPLOY.md\` (29 baris) baru berisi catatan rate limit, secret, dan sesi.
+  - \`README.md\` hanya menautkan dokumen.
+- **Risiko:** deploy manual rawan salah langkah (misalnya menjalankan \`migrate dev\` di server, atau lupa \`prisma generate\`), dan tidak ada cara memantau app hidup atau mati.
+- **Perbaikan:**
+  - Tambahkan \`"db:deploy": "prisma migrate deploy"\` dan \`"postinstall": "prisma generate"\` (opsional).
+  - Buat \`app/api/health/route.ts\`. Isinya \`SELECT 1\` lewat Prisma, balikan \`{ok:true}\` atau 503, tanpa membocorkan detail. Daftarkan di \`isPublic\` di \`middleware.ts:27-33\`.
+  - Lengkapi DEPLOY.md, lihat bagian 5 (checklist).
+
+### 🟡 SEDANG
+
+#### S1. Upload logo tidak dicek magic byte
+- **File:** \`lib/uploads.ts:22-35\`. Tipe file hanya dari \`file.type\`, yang dikirim browser dan bisa dipalsukan.
+- **Risiko:** file apa pun berukuran ≤2MB tersimpan sebagai \`.png/.jpg/.webp\`. Dampaknya terbatas karena file disajikan dengan \`nosniff\` dan Content-Type sesuai ekstensi lewat \`/api/media\`, tapi file sampah bisa ikut tercetak di kop surat dan masuk backup.
+- **Perbaikan:** pakai ulang \`validateProofBytes\` dari \`lib/proof-photo.ts:37\` dengan batas 2MB, lalu tentukan ekstensi dari magic byte, bukan dari \`file.type\`.
+
+#### S2. Validasi input invoice belum ketat
+- **File:** \`app/(app)/invoices/actions.ts\`
+  - \`:51\`: \`hargaSatuan: Number(row.hargaSatuan)\`. Bisa negatif atau NaN, dan qty tidak punya batas atas.
+  - \`:116\`: \`diskonNominal\` negatif lolos, jadi diskon malah menambah total. \`calcInvoice\` (\`lib/invoice-calc.ts:39-42\`) hanya membatasi supaya tidak melebihi subtotal.
+  - \`:180,:215,:278,:350\`: \`tanggalInvoice\` dan \`tanggalJatuhTempo\` tidak dicek formatnya. Nilai yang salah menghasilkan Invalid Date, lalu error Prisma yang tampil sebagai pesan generik.
+- **Risiko:** user internal yang usil atau salah input (atau request yang dimanipulasi) bisa menyimpan invoice dengan total negatif atau tidak masuk akal. Laporan piutang jadi kacau.
+- **Perbaikan:**
+  - Tolak \`hargaSatuan < 0\`, \`!Number.isFinite\`, \`qty > 1e6\`, \`diskonNominal < 0\`, dan \`diskonPersen\` di luar 0–100.
+  - Cek tanggal dengan regex \`^\d{4}-\d{2}-\d{2}$\`, seperti yang sudah dipakai di \`recordPayment\` (\`:490\`).
+  - Tambahkan test di \`lib/invoice-rules.test.ts\`.
+
+#### S3. Race nomor surat jalan dan invoice (tanpa retry)
+- **File:**
+  - \`app/(app)/surat-jalan/actions.ts:103-110\` dengan \`lib/document-number.ts:69-87\`. Yang di-lock hanya baris invoice, jadi dua SJ dari invoice **berbeda** di hari yang sama bisa menghitung nomor yang sama.
+  - Invoice: nomor diambil dari preview (\`previewInvoiceNumber\`, \`:60\`), lalu dicek di \`:204-208\`.
+- **Risiko:** unique constraint (\`@@unique([tenantId, noSuratJalan])\`) mencegah nomor dobel, jadi data aman. Tapi user mendapat error "Nomor Surat Jalan sudah dipakai" dan harus mengulang sendiri. Ini akan sering muncul kalau 2 admin input bersamaan.
+- **Perbaikan:** untuk nomor otomatis (bukan nomor custom), bungkus pembuatan dengan retry 3x saat P2002 sambil menghitung ulang nomor. Untuk invoice, kalau P2002 dan nomornya masih sama dengan preview, ambil nomor berikutnya otomatis. Alternatifnya tabel counter per tenant+hari dengan \`SELECT ... FOR UPDATE\`.
+
+#### S4. Dokumen lama berubah saat data perusahaan atau pelanggan diganti
+- **File:**
+  - \`app/print/invoice/[id]/page.tsx:17,20,28,107-147\`: membaca \`tenant\` dan \`customer\` yang **live**.
+  - \`app/print/surat-jalan/[id]/page.tsx:18,24,38,107\`: sama.
+- **Risiko:** kalau nama PT, logo, rekening bank, penandatangan, kota, atau data pelanggan diganti, invoice dan SJ lama ikut berubah saat dicetak ulang. Untuk dokumen tagihan, ini masalah legal dan audit. Topik ini sudah dibahas sebelumnya, dan **belum** dikerjakan.
+- **Perbaikan:**
+  - Tambahkan kolom snapshot di \`Invoice\` dan \`SuratJalan\` (misalnya \`companySnapshot Json\` dan \`customerSnapshot Json\`), lalu isi saat dokumen dibuat.
+  - Halaman print membaca snapshot, dengan fallback ke data live.
+  - Migrasi backfill untuk dokumen lama.
+  - Logo disimpan dengan nama yang memuat versi (jangan ditimpa).
+
+#### S5. Migrasi data menimpa data **semua tenant**
+- **File:**
+  - \`prisma/migrations/20261210130000_rebrand_landing_pt_amst/migration.sql\`, blok terakhir: \`UPDATE Tenant SET tagline='ONE STOP FOR ALL YOUR INDUSTRIAL NEED' WHERE tagline IS NULL OR ... LIKE '%GENERAL TRADING%'\`. Ini berlaku untuk semua tenant, bukan hanya PT AMST.
+  - \`20261210120000_tenant_landing_content/migration.sql\`: mengisi teks "CV. Abadi Makmur Sejahtera" dan email pribadi \`dody.heryanto11@gmail.com\` ke **semua** tenant yang field landing-nya kosong.
+- **Risiko:**
+  - Di DB yang sudah punya banyak tenant, tagline tenant lain berubah dan bisa ikut tercetak di kop surat.
+  - Konten landing tenant lain berisi data AMST.
+  - Email pribadi terpublikasi di repo publik.
+  - Di DB baru (production pertama) migrasi ini no-op karena belum ada tenant, jadi dampaknya hanya kalau DB dev atau staging dipindah ke prod.
+- **Perbaikan:**
+  - Kalau data dev akan dibawa ke production, cek dulu tagline dan landing semua tenant setelah migrasi.
+  - Ke depan, migrasi data per tenant dibatasi dengan \`WHERE id = ...\`, atau lewat seed atau script sekali jalan, bukan lewat migrasi skema.
+  - Pertimbangkan mengganti default email di migrasi menjadi \`NULL\`.
+
+#### S6. Pemilihan tenant landing: tidak ada jaminan unik, dan fallback bisa memamerkan tenant yang salah
+- **File:**
+  - \`app/page.tsx:22-35\`: kalau tidak ada tenant \`isLandingPrimary\`, fallback ke tenant aktif yang **paling lama dibuat**.
+  - \`prisma/schema.prisma:36\`: \`isLandingPrimary\` tanpa constraint.
+  - \`app/(app)/companies/actions.ts:46-47,144-149\`: keunikan dijaga di level aplikasi.
+- **Risiko:**
+  - Kalau tenant primary dinonaktifkan, \`/\` otomatis menampilkan nama, alamat, dan telepon perusahaan lain ke publik. Untuk app multi-tenant, ini kebocoran informasi bisnis.
+  - Dua Super Admin yang menyimpan bersamaan bisa menghasilkan dua tenant primary (dampak kecil, karena query mengambil \`updatedAt\` terbaru).
+- **Perbaikan:**
+  - Hapus fallback ke tenant terlama. Kalau tidak ada tenant primary, langsung redirect \`/login\` (atau tampilkan halaman netral).
+  - Untuk keunikan, pakai unique index dengan kolom generated (\`landingKey\` = \`IF(isLandingPrimary, 1, NULL)\` + UNIQUE), atau cukup andalkan transaksi yang sudah ada dan tambahkan test.
+
+#### S7. Perubahan sensitif di Pengaturan tanpa konfirmasi ulang dan tanpa jejak audit
+- **File:** \`app/(app)/settings/actions.ts:147-191\`. Rekening bank (\`bankInfo\`), PPN, prefix nomor, logo, dan penandatangan bisa diubah cukup dengan sesi Owner aktif.
+- **Risiko:** sesi Owner yang tertinggal terbuka di PC kantor bisa dipakai mengganti rekening bank di invoice, yang membuka peluang penipuan transfer. Tidak ada log siapa mengubah apa.
+- **Perbaikan:** wajibkan password saat ini untuk section \`cetakan\` dan \`operasional\` serta penggantian logo. Simpan log perubahan sederhana (tabel \`AuditLog\`: tenantId, userId, field, waktu).
+
+#### S8. Kerentanan dependency (npm audit)
+- **Rincian:**
+  - \`postcss <=8.5.22\` (high), bawaan \`next\`. Hanya dipakai saat build untuk CSS milik sendiri, jadi risiko runtime kecil.
+  - \`minimatch\` (moderate) lewat \`exceljs-hardened\` → \`archiver\` → \`readdir-glob\`. Pola glob-nya tidak berasal dari user.
+- **Risiko:** rendah secara praktis, tapi auditor atau pemindai akan menandainya.
+- **Perbaikan:**
+  - Jangan pakai \`npm audit fix --force\`, karena akan menurunkan \`exceljs-hardened\` ke 5.0.0 dan menaikkan \`next\` ke 16 (breaking).
+  - Tambahkan \`overrides\` di \`package.json\` untuk \`postcss\` (≥8.5.23) dan \`minimatch\` versi yang sudah di-patch, lalu tes build dan import Excel.
+  - Pantau rilis patch \`next\` 15.5.x.
+
+### 🟢 RENDAH
+
+| # | File:baris | Temuan | Perbaikan |
+|---|---|---|---|
+| R1 | \`app/(app)/products/export/route.ts:8\`, \`reports/*/export/route.ts:11\` | Export lewat GET. Cookie \`SameSite=Lax\` ikut terkirim saat navigasi dari situs lain, jadi situs lain bisa memicu download. File hanya jatuh ke browser korban, tidak ke penyerang. | Opsional: cek \`Sec-Fetch-Site\` = \`same-origin\`/\`none\`, atau ubah ke POST. |
+| R2 | \`app/api/auth/logout/route.ts:5\`, \`app/api/auth/clear-session/route.ts:31\` | POST tanpa cek Origin, jadi situs lain bisa me-logout user (logout CSRF). | Cek header \`Origin\` sama dengan \`APP_URL\`. Kalau POST clear-session tidak dipakai, hapus saja. |
+| R3 | \`app/api/auth/login/route.ts:19\` | \`request.json()\` diterima tanpa cek Content-Type atau Origin, jadi login CSRF mungkin (korban dipaksa login ke akun penyerang). | Wajibkan \`content-type: application/json\` dan Origin sama. |
+| R4 | \`app/(app)/companies/actions.ts:126-140\` | Mengganti email Owner tidak menaikkan \`sessionVersion\`. | Naikkan \`sessionVersion\` kalau email berubah. |
+| R5 | \`prisma/seed.ts:16-27\` | Seed pakai \`upsert\`, jadi menjalankan ulang seed akan **mereset password Super Admin** tanpa peringatan. | Saat update hanya isi nama dan role, atau minta flag \`--reset-password\`. |
+| R6 | \`public/sw.js:16\` | Pengecualian \`/media\`, padahal path aslinya \`/api/media\`. Saat ini aman karena \`/api/*\` memang tidak masuk whitelist cache. | Ubah ke \`/api/\` supaya jelas maksudnya. |
+| R7 | \`app/page.tsx:37\` | \`generateMetadata\` mengakses DB saat build sehingga muncul log \`prisma:error\` (build tetap sukses). | Tambahkan \`export const dynamic = "force-dynamic"\`. |
+| R8 | \`package.json:12\` | \`tsx --test lib/*.test.ts\` tidak menjalankan \`app/(app)/settings/sections.test.ts\`. | Ubah glob jadi \`"lib/*.test.ts" "app/**/*.test.ts"\`. |
+| R9 | \`docs/BACKUP.md\` (bagian awal) | Contoh path \`proofs/<tenant>/<sjId>.jpg\` sudah usang, sekarang nama file acak hex. | Perbarui teks. |
+| R10 | \`prisma/schema.prisma:131-132,178-179\` | FK \`Invoice.customerId\` dan \`InvoiceItem.productId\` tidak memastikan tenant yang sama di level DB. Saat ini dijaga oleh aplikasi. | Terima dulu. Ke depan bisa pakai composite FK \`(tenantId, id)\`. |
+| R11 | \`package.json:11\` | \`next lint\` deprecated dan akan hilang di Next 16. | Migrasi ke ESLint CLI (\`npx @next/codemod next-lint-to-eslint-cli\`). |
+| R12 | \`lib/security-headers.mjs:11-17\` | CSP hanya berisi \`frame-ancestors\`, tanpa \`script-src\`/\`object-src\`/\`base-uri\`. HSTS tanpa \`includeSubDomains\`. | Tambahkan bertahap: \`object-src 'none'; base-uri 'self'; form-action 'self'\`, lalu nonce \`script-src\` kalau mau lebih ketat. HSTS cukup di-set di nginx. |
+
+### Catatan soal uang (Float), keputusan Owner dan bukan wajib diubah
+- Semua nominal di-\`Math.round\` ke rupiah utuh sebelum disimpan (\`lib/invoice-calc.ts:3-22\`, \`lib/payment.ts:6-12\`). Penjumlahan bilangan bulat di Float aman sampai sekitar 9×10^15, jadi praktis tidak ada drift.
+- Risiko pembulatan yang tersisa ada di **qty pecahan** (\`InvoiceItem.qty Float\`). Contoh: 0,333 × Rp 30.000 dibulatkan per baris, sehingga total bisa beda Rp 1 dibanding hitungan manual. Ini wajar, asal konsisten.
+- Jangan pernah menjumlah nominal di SQL lalu membandingkannya dengan \`===\`. Tetap \`Math.round\` setelah \`_sum\`.
+
+### Yang sudah baik (tidak perlu diubah)
+- **Isolasi tenant:** semua \`findFirst\`/\`updateMany\`/\`deleteMany\` di server action, halaman detail, print, dan export memakai \`tenantId: current.tenant.id\`. \`/api/media\` mengecek tenant dan izin, dan untuk proof juga mengecek baris DB-nya.
+- **Role:** \`requireSuperAdmin\` untuk perusahaan, \`requireRoles(["OWNER"])\` untuk admin dan pengaturan, \`requirePermission\` untuk modul. Batal SJ hanya untuk Owner. Reset password mengikuti hierarki (\`lib/password-reset-auth.ts\`).
+- **Sesi:** JWT HS256 di cookie httpOnly, SameSite=Lax, Secure di prod. \`sessionVersion\` dan status user/tenant dicek ke DB tiap request (\`lib/current-user.ts:24-66\`). Klaim \`loginDay\` WIB dicek di middleware dan di server. "Ingat saya" hanya menyimpan email di localStorage.
+- **Upload proof:** magic byte (\`lib/proof-photo.ts\`), HEIC ditolak, 10MB, maksimal 5 foto (dicek di dalam transaksi dengan row lock), nama file acak, ditulis dengan \`flag:"wx"\`, \`realpath\` dicek di dalam root.
+- **Import Excel:** batas file 2MB, ukuran zip, jumlah entri, 5000 baris, 32 kolom, dan file sementara kedaluwarsa dalam 2 jam.
+- **Pembayaran dan edit invoice:** \`SELECT ... FOR UPDATE\` (\`lib/invoice-row-lock.ts\`) dan validasi ulang data di dalam transaksi.
+- **Error:** \`actionErrorMessage\` hanya meneruskan pesan \`PublicError\`, dan log disensor (\`lib/public-error.ts:124-147\`).
+- **Redirect:** \`safeInternalPath\` mencegah open redirect.
+- **Secret:** \`.env\` di-gitignore. Production menolak \`JWT_SECRET\` kosong, pendek, atau masih contoh (\`instrumentation.ts\`), dan seed menolak password contoh.
+- **Server Actions:** Next 15 otomatis mencocokkan \`Origin\` dengan \`Host\`/\`X-Forwarded-Host\`. Karena satu domain, \`allowedOrigins\` tidak perlu diisi, **asal** nginx meneruskan \`Host\` asli (\`proxy_set_header Host $host\`).
+
+---
+
+## 4. UI/UX
+
+### 4.1 Aplikasi internal (dicek dari kode, tanpa screenshot)
+- **Konsistensi** sudah jauh membaik sejak PR #25–#32: \`FilterBar\`, \`StatusBadge\`, \`FormShell\`, \`ActionMenu\`, \`ListCard\` (kartu di HP), \`DetailActionBar\`, \`StatusScreen\` (403/404/500), \`NoticeToast\`, dan rule \`.cursor/rules/mobile-ui.mdc\`.
+- **Status loading dan error:**
+  - Ada \`app/(app)/loading.tsx\`, \`app/(app)/error.tsx\`, \`app/error.tsx\`, \`global-error.tsx\`, dan \`not-found.tsx\`.
+  - Halaman print tidak punya \`loading.tsx\` sendiri (minor).
+  - Error boundary hanya menampilkan digest, jadi detail error tidak bocor ✅.
+- **Hydration:**
+  - Tidak ditemukan \`new Date()\` di render client. \`Copyright\` statis.
+  - Menu mobile landing memakai pola \`mounted\` sebelum \`createPortal\` ✅.
+  - \`DaySessionGuard\` pakai timer, tapi kalau perangkat sleep, middleware tetap menolak sesi basi ✅.
+- **Print:**
+  - \`print.css\` sudah pakai \`border-collapse: separate\` dan garis 1px per sisi (perbaikan garis baris kosong dari commit 1 Des).
+  - Masalah yang tersisa adalah **snapshot data** (S4), bukan tampilan.
+- **PWA / \`sw.js\`:**
+  - Network-first.
+  - Hanya \`/_next/static\`, \`/images\`, manifest, dan \`/offline\` yang di-cache.
+  - HTML, RSC, export, dan API tidak di-cache.
+  - Cache dihapus saat logout ✅. Versi \`ams-tools-v3\`.
+  - Catatan: \`/landing/*\` tidak di-cache, dan itu memang benar.
+- **Aksesibilitas dasar:**
+  - \`lang="id"\` ✅.
+  - Foto proof dan logo punya \`alt\` ✅.
+  - Logo di kop print \`alt=""\` (dekoratif) ✅.
+
+### 4.2 Company profile landing (\`components/landing/*\`) dibandingkan dengan \`plan.md\`
+
+| Area | Status | Catatan |
+|---|---|---|
+| Foto dari PDF | ✅ Selesai | 9 foto + OG di \`public/landing/\` (JPG, 66–224 KB). \`next/image\` otomatis menyajikan WebP/AVIF, jadi format JPG tidak masalah. |
+| Foto hero versi HP | ❌ Belum dipakai | \`public/landing/hero-kolase-mobile.jpg\` ada tapi **tidak dirujuk di kode mana pun**. Hero memakai satu gambar dengan \`aspect-[16/10] lg:aspect-[4/5]\` + \`object-cover\`, jadi di HP kolase 4:5 terpotong. Pakai \`<picture>\` atau dua \`Image\` dengan \`lg:hidden\`/\`hidden lg:block\`. Versi bersih dari gw ada di \`/workspace/amstools-plans/mobile-collage*.webp\`. |
+| Hero | ✅ Selesai | H1 slogan besar, nama PT jadi eyebrow, tombol WA + "Lihat Produk", pola grid, \`priority\` di gambar. |
+| Kartu kategori | ✅ Selesai | Kartu rounded dengan foto 4:3, shadow, hover zoom, \`motion-reduce\`. Label "Accessories" sudah benar. Key \`accesories\` dan nama file \`kategori-accesories.jpg\` masih salah eja (tidak terlihat user, boleh dibiarkan). |
+| Keunggulan | ✅ Selesai | Satu grid kartu berikon (tidak dobel lagi). |
+| Layanan Kami | ✅ Selesai | \`landing-services.tsx\` (6 segmen). Typo **"Maintenance Departement"** → "Department" di \`lib/landing-content.ts:47\`. |
+| Cara Pemesanan | ✅ Selesai | \`landing-order-steps.tsx\`, \`id="cara-pesan"\`. **Belum ada di nav** (\`LANDING_NAV\`, \`lib/landing-content.ts:173-179\`). |
+| Band kontak | ✅ Selesai | Band gelap \`steel-dark\` dengan ikon, WA, email, dan alamat. Link WA belum punya pesan otomatis (\`?text=Halo%20...\`). |
+| Nav dan menu HP | ✅ Sebagian | Sticky, burger dengan \`aria-expanded\`/\`aria-controls\`, Esc menutup, scroll terkunci, Login masuk ke menu. Kurang: **fokus belum dipindah ke menu saat dibuka dan belum dikembalikan ke tombol saat ditutup**, dan belum ada focus trap (\`landing-mobile-nav.tsx:19-31\`). |
+| FAB WhatsApp | ⚠️ | Rencananya hanya untuk HP (\`lg:hidden\`), tapi \`landing-whatsapp-fab.tsx:12\` tampil di desktop juga. |
+| Motion | ✅ Sebagian | Hover kartu dan \`motion-reduce\` sudah ada. Reveal saat scroll (opsional) belum ada. Tidak wajib. |
+| SEO / OG | ✅ Sebagian | Title, description, OG, Twitter card, \`metadataBase\`, robots, sitemap, dan JSON-LD Organization sudah ada. Kurang: \`alternates.canonical\`. JSON-LD dimuat lewat \`next/script\` \`afterInteractive\` (\`app/page.tsx:91-96\`), sebaiknya \`<script type="application/ld+json">\` biasa yang dirender server supaya terbaca crawler tanpa JS (escape \`<\` → \`\\u003c\`). URL \`logo\` di JSON-LD relatif, sebaiknya absolut. |
+| A11y | ✅ Sebagian | Satu H1, alt deskriptif, ring fokus, target sentuh ≥40–44px, kontras footer sudah \`white/70\`. Kurang: fokus menu HP (di atas). |
+| Placeholder blur | ❌ | Rencananya \`placeholder="blur"\`, belum dipakai. Bisa pakai import statis \`import hero from "@/public/landing/hero-kolase.jpg"\` supaya blur dibuat otomatis. |
+| Trust/stats strip | ➖ Tidak dibuat | Opsional, menunggu data nyata. Memang sesuai rencana. |
+| Tenant landing | ✅ Sebagian | Kolom \`isLandingPrimary\` dipakai, tapi fallback-nya berisiko (S6). |
+
+**Kesimpulan landing:** sekitar 85% rencana sudah jalan dan kesan "kaku" sudah hilang (foto, kartu, band gelap, ritme section). Sisa yang paling terasa:
+1. Hero versi HP.
+2. Fokus menu HP.
+3. Cara Pemesanan di nav dan pesan WA otomatis.
+4. Typo "Departement".
+5. JSON-LD dirender server dan canonical.
+
+Tidak ada usulan perubahan warna.
+
+---
+
+## 5. Checklist Hosting (VPS: nginx + PM2 satu proses + MySQL 8)
+
+**Kenapa VPS, bukan Vercel:**
+- \`uploads/\` (logo, foto bukti, file import sementara) ada di disk lokal, \`process.cwd()/uploads\` (\`lib/uploads.ts:8\`, \`lib/product-import.ts:28\`).
+- Batas server action 12MB.
+- Satu proses Node cukup. Throttle login sudah di DB, tapi tetap jalankan satu proses supaya sederhana.
+
+### Sebelum deploy
+- [ ] **Perbaiki K1** (casing migrasi) dan **T1** (XFF), lalu merge.
+- [ ] Tambahkan \`db:deploy\` dan \`/api/health\` (T2).
+- [ ] MySQL 8 / MariaDB 10.6+, charset \`utf8mb4\`, user khusus app (jangan pakai root). \`.env.example\` sekarang memakai \`root\` tanpa password, jadi ganti contohnya.
+- [ ] Node 20 LTS.
+
+### Env wajib (\`.env\` di server, \`chmod 600\`, pemilik user app)
+| Var | Catatan |
+|---|---|
+| \`DATABASE_URL\` | \`mysql://amstools:<pw>@127.0.0.1:3306/amstools\` |
+| \`JWT_SECRET\` | ≥32 karakter acak. App menolak start kalau lemah. |
+| \`APP_URL\` | \`https://domain-anda\`. Dipakai untuk metadata, OG, robots, dan sitemap. **Harus sudah di-set saat \`npm run build\`**, karena robots dan sitemap dibuat statis. |
+| \`NODE_ENV\` | \`production\` |
+| \`SEED_ADMIN_EMAIL\` / \`SEED_ADMIN_PASSWORD\` | Hanya untuk seed pertama. Hapus dari \`.env\` setelahnya (R5). |
+| \`TZ\` | Opsional. Kode sudah pakai \`Asia/Jakarta\` secara eksplisit. |
+
+### Langkah deploy
+1. \`git clone\` → \`npm ci\` → \`npx prisma generate\`
+2. \`npx prisma migrate deploy\` (bukan \`migrate dev\`)
+3. Seed sekali: \`npm run db:seed\` dengan password kuat
+4. \`npm run build\`
+5. \`mkdir -p uploads && chown <user-app> uploads\`
+6. PM2: \`pm2 start npm --name amstools -- start\` (**1 instance**, mode fork), \`pm2 save\`, \`pm2 startup\`
+7. Login Super Admin, buat tenant PT AMST, dan centang **landing primary**.
+
+### nginx
+- [ ] TLS (Let's Encrypt), redirect 80 → 443, HSTS.
+- [ ] \`client_max_body_size 13m;\` (proof 10MB + overhead; server action 12MB)
+- [ ] Header proxy wajib:
+  - \`proxy_set_header Host $host;\`
+  - \`proxy_set_header X-Real-IP $remote_addr;\`
+  - \`proxy_set_header X-Forwarded-For $remote_addr;\` (**timpa**, jangan pakai \`$proxy_add_x_forwarded_for\`)
+  - \`proxy_set_header X-Forwarded-Proto $scheme;\`
+  - \`proxy_set_header X-Forwarded-Host $host;\`
+- [ ] \`limit_req\` untuk \`POST /api/auth/login\` (sekitar 20/menit/IP).
+- [ ] Jangan sajikan folder \`uploads/\` langsung dari nginx. File harus lewat \`/api/media\`, yang mengecek tenant dan izin.
+- [ ] Port 3000 hanya di 127.0.0.1, firewall hanya membuka 22/80/443.
+
+### Operasional
+- [ ] Backup harian DB + \`uploads/\` dengan script di \`docs/BACKUP.md\`, disalin ke luar server. Lakukan uji restore sekali.
+- [ ] Log: \`pm2 logs\` + \`pm2 install pm2-logrotate\`. Log app sudah disensor (\`logServerError\`).
+- [ ] Monitoring uptime ke \`/api/health\` (setelah T2).
+- [ ] Update: \`git pull\` → \`npm ci\` → \`prisma migrate deploy\` → \`npm run build\` → \`pm2 reload amstools\`.
+- [ ] Repo publik: aktifkan branch protection \`main\` + CI (tsc, lint, test, build, migrate deploy ke MySQL Linux).
+
+---
+
+## 6. Usulan PR Kecil (urut prioritas, satu fix per PR)
+
+| # | PR | Severity | Isi singkat |
+|---|---|---|---|
+| 1 | fix(migrations): casing nama tabel | KRITIS | \`invoice\` → \`Invoice\` dan \`suratjalan\` → \`SuratJalan\` di \`20261201163700\` + catatan update checksum untuk DB dev |
+| 2 | fix(auth): IP klien tepercaya + limit per email | TINGGI | \`clientAddress\` pakai X-Real-IP/hop kanan + bucket per email + test |
+| 3 | chore(deploy): script \`db:deploy\` + \`/api/health\` | TINGGI | Script npm, route health publik, entri di middleware |
+| 4 | docs(deploy): panduan VPS lengkap | TINGGI | DEPLOY.md: langkah, env, nginx (XFF timpa, body 13m), PM2 1 instance, update, backup; README: ringkasan |
+| 5 | ci: GitHub Actions + MySQL Linux | TINGGI (pencegahan) | tsc, lint, test, build, \`migrate deploy\` ke service MySQL 8 |
+| 6 | fix(invoice): validasi angka dan tanggal | SEDANG | Tolak harga/diskon negatif, NaN, tanggal tidak valid |
+| 7 | fix(numbering): retry P2002 nomor SJ/invoice | SEDANG | Retry 3x untuk nomor otomatis |
+| 8 | fix(uploads): magic byte logo | SEDANG | Pakai \`validateProofBytes\` + batas 2MB |
+| 9 | fix(landing): hapus fallback tenant terlama | SEDANG | Tanpa primary → \`/login\` |
+| 10 | feat(print): snapshot perusahaan + pelanggan | SEDANG | Kolom JSON snapshot + backfill + print membaca snapshot |
+| 11 | feat(settings): konfirmasi password + audit log | SEDANG | Section cetakan/operasional/logo |
+| 12 | chore(deps): overrides postcss/minimatch | SEDANG | Tes build + import Excel |
+| 13 | fix(landing): hero mobile + fokus menu HP | UI | \`hero-kolase-mobile\` dipakai, focus management |
+| 14 | fix(landing): nav "Cara Pesan", teks WA, typo "Department", FAB \`lg:hidden\` | UI | Polish konten |
+| 15 | fix(seo): JSON-LD dirender server + canonical + \`force-dynamic\` | RENDAH | \`app/page.tsx\` |
+| 16 | fix(auth): cek Origin di login/logout/clear-session | RENDAH | R2, R3 |
+| 17 | chore: test glob \`app/**\`, ESLint CLI, BACKUP.md, seed tidak reset password | RENDAH | R5, R8, R9, R11 (boleh dipecah) |
+| 18 | feat(security): CSP bertahap | RENDAH | \`object-src 'none'; base-uri 'self'; form-action 'self'\` |
+
+PR 1–4 adalah syarat go-live. PR 5–12 dikerjakan minggu pertama setelah go-live. Sisanya polish.

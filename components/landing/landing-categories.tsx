@@ -11,13 +11,13 @@ import { SectionHeading } from "./section-heading";
 export function LandingCategories({ categoryBlurbs }: { categoryBlurbs: LandingCategoryBlurbs }) {
   return (
     <section id="produk" className="scroll-mt-16 border-b border-slate-200 bg-surface">
-      <div className="mx-auto max-w-6xl px-4 py-14 sm:px-6 sm:py-20 lg:px-8 lg:py-28">
+      <div className="mx-auto max-w-6xl px-4 py-10 sm:px-6 sm:py-14 lg:px-8 lg:py-16">
         <SectionHeading
           eyebrow="Produk"
           title="Kategori supply"
           lead="Satu pemasok untuk kebutuhan pabrik, workshop, kontraktor, panel maker, dan proyek industri."
         />
-        <ul className="mt-10 grid gap-4 sm:grid-cols-2 sm:gap-6 lg:mt-14 lg:grid-cols-3">
+        <ul className="mt-8 grid gap-4 sm:grid-cols-2 sm:gap-6 lg:mt-10 lg:grid-cols-3">
           {LANDING_CATEGORY_KEYS.map((key) => (
             <li
               key={key}

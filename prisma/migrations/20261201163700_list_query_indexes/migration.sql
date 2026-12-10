@@ -20,7 +20,7 @@ CREATE INDEX `SuratJalan_tenantId_tanggalSuratJalan_idx` ON `SuratJalan`(`tenant
 CREATE INDEX `SuratJalan_tenantId_statusPengiriman_idx` ON `SuratJalan`(`tenantId`, `statusPengiriman`);
 
 -- RenameIndex
-ALTER TABLE `invoice` RENAME INDEX `Invoice_customerId_fkey` TO `Invoice_customerId_idx`;
+ALTER TABLE `Invoice` RENAME INDEX `Invoice_customerId_fkey` TO `Invoice_customerId_idx`;
 
 -- RenameIndex
-ALTER TABLE `suratjalan` RENAME INDEX `SuratJalan_invoiceId_fkey` TO `SuratJalan_invoiceId_idx`;
+ALTER TABLE `SuratJalan` RENAME INDEX `SuratJalan_invoiceId_fkey` TO `SuratJalan_invoiceId_idx`;

@@ -11,4 +11,4 @@ Back up the MySQL database and the `uploads/` folder together. Proof photos are 
 
 ## Deploy
 
-Production secrets, login rate limiting, and reverse-proxy notes: [docs/DEPLOY.md](docs/DEPLOY.md).
+VPS (nginx + PM2 + MySQL): langkah instalasi, env, health check (`/api/health`), dan `npm run db:deploy` — lihat [docs/DEPLOY.md](docs/DEPLOY.md).
